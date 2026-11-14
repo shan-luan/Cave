@@ -118,6 +118,7 @@ sealed trait Segment extends Element {
 sealed trait Content extends Segment {
 
   /** 本片段能否与给定内容片段构造转场。 */
+  @deprecated("能否创建转场应该改为由产生的数据类型决定")
   def canCreateTransitionWith(other: Content): Boolean = {
     source.canCreateTransitionWith(other.source)
   }
@@ -126,6 +127,7 @@ sealed trait Content extends Segment {
    * 以本片段为前段、另一个内容片段为后段，构造转场片段。
    * 转场源由 [[Source.createTransition]] 提供。
    */
+  @deprecated("能否创建转场应该改为由产生的数据类型决定")
   def createTransition(other: Content)(using ids: IdSource): Transition = {
     new Transition(ids.nextId(), source.createTransition(other.source))
   }
