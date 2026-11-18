@@ -2,7 +2,7 @@ package com.lomekwi.cave.pipeline
 
 import java.io.Serializable
 
-//TODO：字段全 val 化。运行时状态抽到 Runtime，资源 setter 改成 withX 回写容器。
+//TODO：字段全 val 化。
 @SerialVersionUID(1L)
 abstract class Node extends Serializable {
   private var _inPorts: Vector[Node.InPort[?]] = Vector.empty
