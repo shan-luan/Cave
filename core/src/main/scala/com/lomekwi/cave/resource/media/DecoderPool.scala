@@ -15,6 +15,7 @@ import scala.jdk.CollectionConverters.*
 /**
  * 按消费者键池化的解码器池。
  */
+@deprecated("参见Resource上的TODO")
 final class DecoderPool(factory: () => DecRes[?], val weight: Double) {
 
   private val entries = new ConcurrentHashMap[AnyRef, PooledDec]()
