@@ -13,8 +13,10 @@ class NodeGraphFilter private (
 
   private final val innerSink: Sink = if (existingSink == null) new Sink() else existingSink
 
-  addInPort(new FilterIn())
-  addInPort(new Node.InPort[NodeGraph](("节点图".in(Zh) | "Node Graph".in(En)).str(), classOf[NodeGraph]))
+  override val filterIn: FilterIn = new FilterIn()
+  private final val graphPort: Node.InPort[NodeGraph] = new Node.InPort[NodeGraph](("节点图".in(Zh) | "Node Graph".in(En)).str(), classOf[NodeGraph])
+
+  override val otherInPorts: Vector[Node.InPort[?]] = Vector(graphPort)
 
   private final val innerIn: GraphInNode = new GraphInNode(filterIn)
 
@@ -28,9 +30,11 @@ class NodeGraphFilter private (
     }
   }
 
-  addOutPort(new FilterOut {
+  override val filterOut: FilterOut = new FilterOut {
     override def getData(context: FilterChain | NodeGraph): Object = evalInner(context)
-  })
+  }
+
+  override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
   private def evalInner(context: FilterChain | NodeGraph): Object = {
     val up: Node.OutPort[?] = filterIn.prev(context)

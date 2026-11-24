@@ -5,26 +5,15 @@ import java.io.Serializable
 //TODO：字段全 val 化。
 @SerialVersionUID(1L)
 abstract class Node extends Serializable {
-  private var _inPorts: Vector[Node.InPort[?]] = Vector.empty
-  private var _outPorts: Vector[Node.OutPort[?]] = Vector.empty
+  def inPorts: Vector[Node.InPort[?]]
 
-  def inPorts: Vector[Node.InPort[?]] = _inPorts
-
-  def outPorts: Vector[Node.OutPort[?]] = _outPorts
+  def outPorts: Vector[Node.OutPort[?]]
 
   /**
    * 是否允许从节点图中移除。
    */
   def canRemove: Boolean = true
 
-  protected def addInPort[P <: Node.InPort[?]](p: P): P = {
-    _inPorts :+= p
-    p
-  }
-  protected def addOutPort[P <: Node.OutPort[?]](p: P): P = {
-    _outPorts :+= p
-    p
-  }
   def name: String
 }
 
@@ -42,7 +31,6 @@ object Node {
     private[pipeline] def prev(context: FilterChain | NodeGraph): Node.OutPort[?] = context match {
       case chain: FilterChain => chain.prev(this)
       case graph: NodeGraph => graph.prev(this)
-      case _ => null
     }
 
     def getData(context: FilterChain | NodeGraph): T = {

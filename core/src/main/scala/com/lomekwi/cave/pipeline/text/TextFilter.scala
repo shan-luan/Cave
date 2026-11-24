@@ -14,17 +14,17 @@ import scala.compiletime.uninitialized
  */
 @SerialVersionUID(1L)
 class TextFilter extends Filter[TextFrame] {
-  private[text] final val regexIn: Node.InPort[String] = addInPort(
-    new Node.InPort[String](("正则".in(Zh) | "Regex".in(En)).str(), "", classOf[String]))
-  private[text] final val replaceIn: Node.InPort[String] = addInPort(
-    new Node.InPort[String](("替换".in(Zh) | "Replace".in(En)).str(), "", classOf[String]))
+  private[text] final val regexIn: Node.InPort[String] = new Node.InPort[String](("正则".in(Zh) | "Regex".in(En)).str(), "", classOf[String])
+  private[text] final val replaceIn: Node.InPort[String] = new Node.InPort[String](("替换".in(Zh) | "Replace".in(En)).str(), "", classOf[String])
 
   @transient private var compiled: Pattern = uninitialized
   @transient private var compiledFrom: String = uninitialized
 
-  private final val in: FilterIn = addInPort(new FilterIn(("输入".in(Zh) | "Input".in(En)).str()))
+  override val filterIn: FilterIn = new FilterIn(("输入".in(Zh) | "Input".in(En)).str())
 
-  private final val out: FilterOut = addOutPort(new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
+  override val otherInPorts: Vector[Node.InPort[?]] = Vector(regexIn, replaceIn)
+
+  override val filterOut: FilterOut = new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
     override def getData(context: FilterChain | NodeGraph): TextFrame = {
       val frame: TextFrame = filterIn.getData(context)
       if (frame != null) {
@@ -45,7 +45,9 @@ class TextFilter extends Filter[TextFrame] {
       }
       frame
     }
-  })
+  }
+
+  override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
   private def patternFor(regex: String): Pattern = {
     if (compiled == null || compiledFrom != regex) {

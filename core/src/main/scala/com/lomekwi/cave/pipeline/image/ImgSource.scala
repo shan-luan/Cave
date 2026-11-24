@@ -18,12 +18,15 @@ class ImgSource(var imgRes: ImgRes) extends Source[ImgFrame] {
   @transient private lazy val texture: Texture = new Texture(imgRes.width, imgRes.height, Pixmap.Format.RGBA8888)
   @volatile @transient private var initialized: Boolean = false
 
-  addOutPort(new Node.OutPort[Double](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Double]) {
+  private val widthOut: Node.OutPort[Double] = new Node.OutPort[Double](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = imgRes.width.toDouble
-  })
-  addOutPort(new Node.OutPort[Double](("高度".in(Zh) | "Height".in(En)).str(), classOf[Double]) {
+  }
+
+  private val heightOut: Node.OutPort[Double] = new Node.OutPort[Double](("高度".in(Zh) | "Height".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = imgRes.height.toDouble
-  })
+  }
+
+  override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(widthOut, heightOut)
 
   override def sync(time: Timespan, track: Track, segment: Segment): Unit = {
     imgRes.sync(segment, time)

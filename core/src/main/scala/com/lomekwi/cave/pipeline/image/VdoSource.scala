@@ -18,15 +18,19 @@ class VdoSource(var vdoRes: VdoRes) extends Source[ImgFrame] {
   @transient private lazy val texture: Texture = new Texture(vdoRes.width, vdoRes.height, Pixmap.Format.RGBA8888)
   @volatile @transient private var initialized: Boolean = false
 
-  addOutPort(new Node.OutPort[Double](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Double]) {
+  private val widthOut: Node.OutPort[Double] = new Node.OutPort[Double](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = vdoRes.width.toDouble
-  })
-  addOutPort(new Node.OutPort[Double](("高度".in(Zh) | "Height".in(En)).str(), classOf[Double]) {
+  }
+
+  private val heightOut: Node.OutPort[Double] = new Node.OutPort[Double](("高度".in(Zh) | "Height".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = vdoRes.height.toDouble
-  })
-  addOutPort(new Node.OutPort[Double](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Double]) {
+  }
+
+  private val durationOut: Node.OutPort[Double] = new Node.OutPort[Double](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = getDuration.value.toDouble
-  })
+  }
+
+  override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(widthOut, heightOut, durationOut)
 
   override def sync(time: Timespan, track: Track, segment: Segment): Unit = {
     vdoRes.sync(segment, time)

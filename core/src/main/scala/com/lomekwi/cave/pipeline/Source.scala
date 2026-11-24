@@ -17,7 +17,7 @@ import scala.reflect.ClassTag
 abstract class Source[T <: Frame](using ClassTag[T]) extends Filter[T] with Serializable {
   @transient protected var frame: T = null.asInstanceOf[T]
 
-  final val headOut: FilterOut = addOutPort(new FilterOut {
+  final val headOut: FilterOut = new FilterOut {
     override def getData(context: FilterChain | NodeGraph): T = {
       frame
     }
@@ -25,7 +25,15 @@ abstract class Source[T <: Frame](using ClassTag[T]) extends Filter[T] with Seri
     override def getType(context: FilterChain | NodeGraph): Class[? <: T] = {
       classTag.runtimeClass.asInstanceOf[Class[? <: T]]
     }
-  })
+  }
+
+  override val filterIn: FilterIn = null
+
+  override val filterOut: FilterOut = headOut
+
+  override val otherInPorts: Vector[Node.InPort[?]] = Vector.empty
+
+  override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
   /**
    * 生成 time 时刻的帧。

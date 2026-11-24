@@ -6,7 +6,7 @@ import com.badlogic.gdx.utils.Align
 import com.kotcrab.vis.ui.VisUI
 import com.kotcrab.vis.ui.widget.{VisImageButton, VisTable}
 import com.lomekwi.cave.app.App
-import com.lomekwi.cave.pipeline.Filter
+import com.lomekwi.cave.pipeline.{Filter, Node}
 import com.lomekwi.cave.playback.RefreshRequestEvent
 import com.lomekwi.cave.project.Id
 import com.lomekwi.cave.timeline.Segment

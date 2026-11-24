@@ -7,12 +7,13 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 
 @SerialVersionUID(1L)
 class GainNode extends Filter[AudFrame] {
-  private final val gain: Node.InPort[Double] = addInPort(
-    new Node.InPort[Double](("音量".in(Zh) | "Volume".in(En)).str(), 1.0, classOf[Double]))
+  private final val gain: Node.InPort[Double] = new Node.InPort[Double](("音量".in(Zh) | "Volume".in(En)).str(), 1.0, classOf[Double])
 
-  private final val in: FilterIn = addInPort(new FilterIn(("输入".in(Zh) | "Input".in(En)).str()))
+  override val filterIn: FilterIn = new FilterIn(("输入".in(Zh) | "Input".in(En)).str())
 
-  private final val out: FilterOut = addOutPort(new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
+  override val otherInPorts: Vector[Node.InPort[?]] = Vector(gain)
+
+  override val filterOut: FilterOut = new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
     override def getData(context: FilterChain | NodeGraph): AudFrame = {
       val frame: AudFrame = filterIn.getData(context)
       if (frame != null) {
@@ -26,7 +27,9 @@ class GainNode extends Filter[AudFrame] {
       }
       frame
     }
-  })
+  }
+
+  override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
   def getGain: Double = {
     gain.defaultData

@@ -18,7 +18,7 @@ final class GraphInNode(upstream: Node.InPort[Object]) extends Node {
     inputType = `type`
   }
 
-  val out: Node.OutPort[Object] = addOutPort(new Node.OutPort[Object](("输出".in(Zh) | "Output".in(En)).str(), classOf[Object]) {
+  val out: Node.OutPort[Object] = new Node.OutPort[Object](("输出".in(Zh) | "Output".in(En)).str(), classOf[Object]) {
     override def getData(context: FilterChain | NodeGraph): Object = context match {
       case chain: FilterChain => upstream.getData(chain)
       case _ => input
@@ -33,7 +33,11 @@ final class GraphInNode(upstream: Node.InPort[Object]) extends Node {
         if (up == null) null else up.getType(chain).asInstanceOf[Class[? <: Object]]
       case _ => inputType
     }
-  })
+  }
+
+  override val inPorts: Vector[Node.InPort[?]] = Vector.empty
+
+  override val outPorts: Vector[Node.OutPort[?]] = Vector(out)
 
   override val name: String = ("输入".in(Zh) | "Input".in(En)).str()
 

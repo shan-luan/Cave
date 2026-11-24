@@ -13,23 +13,17 @@ import scala.reflect.ClassTag
 @SerialVersionUID(1L)
 abstract class Filter[T](using protected val classTag: ClassTag[T]) extends Node with Serializable {
 
-  def filterIn: FilterIn = inPorts.collectFirst { case in: FilterIn => in }.orNull
+  val filterIn: FilterIn
 
-  def filterOut: FilterOut = outPorts.collectFirst { case out: FilterOut => out }.orNull
+  val filterOut: FilterOut
 
-  override protected def addInPort[P <: Node.InPort[?]](p: P): P = {
-    if (p.isInstanceOf[FilterIn] && filterIn != null) {
-      throw new IllegalStateException(("只能有一个过滤输入端口.".in(Zh) | "There can only be one filter input port.".in(En)).str())
-    }
-    super.addInPort(p)
-  }
+  val otherInPorts: Vector[Node.InPort[?]]
 
-  override protected def addOutPort[P <: Node.OutPort[?]](p: P): P = {
-    if (p.isInstanceOf[FilterOut] && filterOut != null) {
-      throw new IllegalStateException(("只能有一个过滤输出端口.".in(Zh) | "There can only be one filter output port.".in(En)).str())
-    }
-    super.addOutPort(p)
-  }
+  val otherOutPorts: Vector[Node.OutPort[?]]
+
+  final lazy val inPorts: Vector[Node.InPort[?]] = if (filterIn == null) otherInPorts else filterIn +: otherInPorts
+
+  final lazy val outPorts: Vector[Node.OutPort[?]] = filterOut +: otherOutPorts
 
   final def getType: Class[T] = classTag.runtimeClass.asInstanceOf[Class[T]]
 

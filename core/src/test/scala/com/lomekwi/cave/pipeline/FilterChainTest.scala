@@ -130,11 +130,13 @@ object FilterChainTest {
 
   /** 最小可测 [[Filter]]，把传入帧的 val 加 [[delta]]。 */
   private[pipeline] final class AddFilter(delta0: Double = 0.0) extends Filter[Fpable] {
-    private[FilterChainTest] val delta: Node.InPort[Double] = addInPort(
-      new Node.InPort[Double]("delta", delta0, classOf[Double]) {})
-    addInPort(new FilterIn("in") {
-    })
-    addOutPort(new FilterOut("out") {
+    override val filterIn: FilterIn = new FilterIn("in") {
+    }
+    private[FilterChainTest] val delta: Node.InPort[Double] = new Node.InPort[Double]("delta", delta0, classOf[Double]) {}
+
+    override val otherInPorts: Vector[Node.InPort[?]] = Vector(delta)
+
+    override val filterOut: FilterOut = new FilterOut("out") {
       override def getData(context: FilterChain | NodeGraph): Fpable = {
         val f = filterIn.getData(context)
         if (f != null) {
@@ -142,7 +144,9 @@ object FilterChainTest {
         }
         f
       }
-    })
+    }
+
+    override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
     override def name: String = {
       "加数"

@@ -16,7 +16,7 @@ class ProjectSessionGraphUndoTest extends GdxTestBase {
       project.timeline.add(track, segment.asInstanceOf[Content], Interval(Instant.Zero, Instant.At(Timespan(1000))), Instant.Zero)
 
       val sink = ngf.innerNodes.collectFirst { case s: Sink => s }.get
-      val next = ngf.withInnerNodes(ngf.innerNodes.setDefault(sink.inPorts.head, 1.0))
+      val next = ngf.withInnerNodes(ngf.innerNodes.setDefault(sink.in, 1.0))
       val version = project.session.version
 
       project.session.commitGraph(Vector(NodeGraphFilter.InChain(segment.id, filterId)), next)

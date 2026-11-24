@@ -10,9 +10,11 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 
 @SerialVersionUID(1L)
 class AudSource(var audRes: AudRes) extends Source[AudFrame] {
-  addOutPort(new Node.OutPort[Double](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Double]) {
+  private val durationOut: Node.OutPort[Double] = new Node.OutPort[Double](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = getDuration.value.toDouble
-  })
+  }
+
+  override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(durationOut)
 
   override def sync(time: Timespan, track: Track, segment: Segment): Unit = {
     audRes.sync(segment, time)

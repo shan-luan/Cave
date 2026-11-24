@@ -1,6 +1,6 @@
 package com.lomekwi.cave.timeline
 
-import com.lomekwi.cave.pipeline.{Filter, FilterChain, Frame, NodeGraph, Source, TransitionSource}
+import com.lomekwi.cave.pipeline.{Filter, FilterChain, Frame, Node, NodeGraph, Source, TransitionSource}
 import com.lomekwi.cave.project.{IdSource, TestIds, TestProject}
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 
@@ -81,15 +81,20 @@ class TransitionSourceTest extends GdxTestBase {
     var count: Int = 0
     var lastFrame: Frame = null
 
-    addInPort(new FilterIn("输入"))
-    addOutPort(new FilterOut("输出") {
+    override val filterIn: FilterIn = new FilterIn("输入")
+
+    override val otherInPorts: Vector[Node.InPort[?]] = Vector.empty
+
+    override val filterOut: FilterOut = new FilterOut("输出") {
       override def getData(context: FilterChain | NodeGraph): Frame = {
         val frame = filterIn.getData(context)
         count += 1
         lastFrame = frame
         frame
       }
-    })
+    }
+
+    override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
     override val name: String = "计数"
   }

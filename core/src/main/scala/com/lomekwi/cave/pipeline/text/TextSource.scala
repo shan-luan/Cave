@@ -16,15 +16,15 @@ import scala.compiletime.uninitialized
 
 @SerialVersionUID(1L)
 class TextSource(text: String) extends Source[TextFrame] {
-  private[text] final val textIn: Node.InPort[String] = addInPort(
-    new Node.InPort[String](("文本".in(Zh) | "Text".in(En)).str(), text, classOf[String]) {})
-  private[text] final val fontSizeIn: Node.InPort[Double] = addInPort(
-    new Node.InPort[Double](("字号".in(Zh) | "Font Size".in(En)).str(), 48.0, classOf[Double]) {})
+  private[text] final val textIn: Node.InPort[String] = new Node.InPort[String](("文本".in(Zh) | "Text".in(En)).str(), text, classOf[String]) {}
+  private[text] final val fontSizeIn: Node.InPort[Double] = new Node.InPort[Double](("字号".in(Zh) | "Font Size".in(En)).str(), 48.0, classOf[Double]) {}
   @transient private var fontRes: FontRes = uninitialized
   @transient private var font: BitmapFont = uninitialized
   // 已生成的字体字号，用于检测端口字号被外部修改后需要重建字体
   @transient private var generatedFontSize: Int = 0
   @volatile @transient private var initialized: Boolean = false
+
+  override val otherInPorts: Vector[Node.InPort[?]] = Vector(textIn, fontSizeIn)
 
   fontRes = new FontRes("font/noto.otf")
 

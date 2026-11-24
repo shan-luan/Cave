@@ -106,7 +106,7 @@ object FilterChain {
     val idByFilter = Map.newBuilder[Filter[?], Id]
     val ports = Map.newBuilder[Node.InPort[?], Port]
 
-    source.inPorts.iterator.zipWithIndex.foreach { case (port, index) =>
+    source.inPorts.zipWithIndex.foreach { case (port, index) =>
       ports += port -> new Port(Id.noId(), index, null)
     }
 
@@ -115,7 +115,7 @@ object FilterChain {
       indexById += id -> index
       filterById += id -> filter
       idByFilter += (filter: Filter[?]) -> id
-      filter.inPorts.iterator.zipWithIndex.foreach { case (port, portIndex) =>
+      filter.inPorts.zipWithIndex.foreach { case (port, portIndex) =>
         ports += port -> new Port(id, portIndex, if ((port eq filter.filterIn) && upstream != null) upstream else null)
       }
       upstream = filter.filterOut
