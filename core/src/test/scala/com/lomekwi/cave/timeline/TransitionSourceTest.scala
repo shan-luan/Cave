@@ -1,6 +1,6 @@
 package com.lomekwi.cave.timeline
 
-import com.lomekwi.cave.pipeline.{Filter, FilterChain, Node, NodeGraph, Source, TransitionSource}
+import com.lomekwi.cave.pipeline.{Filter, FilterChain, Node, NodeGraph, Product, Source, TransitionSource}
 import com.lomekwi.cave.project.{IdSource, TestIds, TestProject}
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 
@@ -21,7 +21,7 @@ class TransitionSourceTest extends GdxTestBase {
   }
 
   /** 帧上带产出时间。 */
-  class TimedProduct(val producedAt: Timespan)
+  class TimedProduct(val producedAt: Timespan) extends Product
 
   private class ProbeSource(duration: Long, nullAt: Timespan => Boolean) extends Source[TimedProduct] {
     var lastSync: Timespan = Timespan.MinValue
@@ -77,16 +77,16 @@ class TransitionSourceTest extends GdxTestBase {
   }
 
   /** 透传滤镜。 */
-  private class CountingFilter extends Filter[AnyRef] {
+  private class CountingFilter extends Filter[Product] {
     var count: Int = 0
-    var lastProduct: AnyRef = null
+    var lastProduct: Product = null
 
     override val filterIn: FilterIn = new FilterIn("输入")
 
     override val otherInPorts: Vector[Node.InPort[?]] = Vector.empty
 
     override val filterOut: FilterOut = new FilterOut("输出") {
-      override def getData(context: FilterChain | NodeGraph): AnyRef = {
+      override def getData(context: FilterChain | NodeGraph): Product = {
         val product = filterIn.getData(context)
         count += 1
         lastProduct = product

@@ -3,7 +3,7 @@ package com.lomekwi.cave.project
 import com.badlogic.gdx.Gdx
 import com.google.common.eventbus.{EventBus, Subscribe}
 import com.lomekwi.cave.app.App
-import com.lomekwi.cave.pipeline.NodeGraphFilter
+import com.lomekwi.cave.pipeline.{NodeGraphFilter, Product}
 import com.lomekwi.cave.pipeline.audio.AudSink
 import com.lomekwi.cave.playback.{Playhead, TrackWorker}
 import com.lomekwi.cave.resource.Resource
@@ -30,7 +30,7 @@ final class ProjectSession(initial: Project) {
   var version: Long = 0L
   private var savedVersion: Long = 0L
   var savePath: Option[Path] = None
-  val producedAt: ConcurrentHashMap[AnyRef, ProducedAt] = new ConcurrentHashMap[AnyRef, ProducedAt]()
+  val producedAt: ConcurrentHashMap[Product, ProducedAt] = new ConcurrentHashMap[Product, ProducedAt]()
 
   private val workers: mutable.HashMap[Int, TrackWorker] = mutable.HashMap.empty
 

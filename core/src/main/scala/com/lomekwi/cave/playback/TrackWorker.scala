@@ -2,7 +2,7 @@ package com.lomekwi.cave.playback
 
 import com.badlogic.gdx.Gdx
 import com.google.common.eventbus.Subscribe
-import com.lomekwi.cave.pipeline.GapEvent
+import com.lomekwi.cave.pipeline.{GapEvent, Product}
 import com.lomekwi.cave.project.{ProducedAt, ProjectSession}
 import com.lomekwi.cave.timeline.{Gap, Instant, Segment, Timeline, Track}
 import com.lomekwi.cave.util.i18n.*
@@ -87,7 +87,7 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
 
   private def preview(track: Track, segment: Option[Segment], t: Instant): State = {
     Gdx.app.debug("Track" + index, ("因为播放头而尝试park...".in(Zh) | "Trying to park due to the playhead...".in(En)).str())
-    val f: AnyRef = segment match {
+    val f: Product = segment match {
       case Some(s) =>
         track.syncAt(s, t)
         val produced = track.frameAt(s, t)

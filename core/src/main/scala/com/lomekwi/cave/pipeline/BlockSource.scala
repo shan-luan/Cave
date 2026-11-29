@@ -7,9 +7,9 @@ import com.lomekwi.cave.ui.editpanel.tlarea.{TlBlockSegmentActor, TlSegmentActor
  * 阻挡片段的源。
  */
 @SerialVersionUID(1L)
-class BlockSource extends Source[AnyRef] {
+class BlockSource extends Source[Product] {
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): AnyRef = {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): Product = {
     null
   }
 

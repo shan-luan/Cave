@@ -14,7 +14,7 @@ import scala.reflect.ClassTag
  * @tparam O 转场自身产出的产品类型
  */
 @SerialVersionUID(1L)
-abstract class TransitionSource[I, O](val from: Source[? <: I], val to: Source[? <: I])
+abstract class TransitionSource[I <: Product, O <: Product](val from: Source[? <: I], val to: Source[? <: I])
   (using ClassTag[O]) extends Source[O] {
 
   final override def canCreateTransitionWith(source: Source[?]): Boolean = false

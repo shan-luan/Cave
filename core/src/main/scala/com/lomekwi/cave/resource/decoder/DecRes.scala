@@ -1,6 +1,7 @@
 package com.lomekwi.cave.resource.decoder
 
 import com.badlogic.gdx.Gdx
+import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.resource.Resource
 import com.lomekwi.cave.resource.media.MedRes
 import com.lomekwi.cave.timeline.Timespan
@@ -12,7 +13,7 @@ import org.bytedeco.javacv.FFmpegFrameGrabber
 /**
  * @tparam F 产生的帧类型
  */
-abstract class DecRes[F] protected (protected val segment: MedRes) extends Resource {
+abstract class DecRes[F <: Product] protected (protected val segment: MedRes) extends Resource {
   protected final lazy val grabber: FFmpegFrameGrabber = new FFmpegFrameGrabber(segment.path)
   @volatile var initialized: Boolean = false
 

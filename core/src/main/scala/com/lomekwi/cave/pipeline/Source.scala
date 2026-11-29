@@ -14,7 +14,7 @@ import scala.reflect.ClassTag
  * @tparam T 帧类型
  */
 @SerialVersionUID(1L)
-abstract class Source[T](using ClassTag[T]) extends Filter[T] with Serializable {
+abstract class Source[T <: Product](using ClassTag[T]) extends Filter[T] with Serializable {
   @transient protected var product: T = null.asInstanceOf[T]
 
   final val headOut: FilterOut = new FilterOut {
@@ -86,7 +86,7 @@ abstract class Source[T](using ClassTag[T]) extends Filter[T] with Serializable 
   /**
    * 由本源与给定源构造转场源。
    */
-  def createTransition(source: Source[?]): TransitionSource[?, ?] = {
+  def createTransition(source: Source[?]): TransitionSource[? <: Product, ? <: Product] = {
     throw new UnsupportedOperationException(("本源不支持构造转场: ".in(Zh) | "This source does not support creating transitions: ".in(En)).str() + displayName)
   }
 

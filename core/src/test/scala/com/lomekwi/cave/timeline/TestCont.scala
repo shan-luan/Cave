@@ -1,6 +1,6 @@
 package com.lomekwi.cave.timeline
 
-import com.lomekwi.cave.pipeline.{Source, TransitionSource}
+import com.lomekwi.cave.pipeline.{Product, Source, TransitionSource}
 import com.lomekwi.cave.project.TestIds
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 
@@ -10,7 +10,7 @@ import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 class TestCont(duration0: Long) extends Clip(TestIds.nextId(), new TestCont.TestSource(duration0))
 
 object TestCont {
-  class TestProduct {
+  class TestProduct extends Product {
   }
 
   /** 按给定总时长产出空帧的最小源。 */
@@ -38,6 +38,8 @@ object TestCont {
     override def createTlSegmentActor(segment: Segment): TlSegmentActor = {
       new TlTestSegmentActor(segment)
     }
+
+    override def copy(): TestSource = new TestSource(duration)
 
     override def canCreateTransitionWith(source: Source[?]): Boolean = true
 

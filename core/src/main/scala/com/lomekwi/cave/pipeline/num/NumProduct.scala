@@ -1,5 +1,7 @@
 package com.lomekwi.cave.pipeline.num
 
-class NumProduct {
+import com.lomekwi.cave.pipeline.Product
+
+class NumProduct extends Product {
   var value: Double = 0
 }

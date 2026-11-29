@@ -1,6 +1,6 @@
 package com.lomekwi.cave.timeline
 
-import com.lomekwi.cave.pipeline.{Filter, FilterChain, Node, Source}
+import com.lomekwi.cave.pipeline.{Filter, FilterChain, Node, Product, Source}
 import com.lomekwi.cave.project.{Id, IdSource}
 import com.lomekwi.cave.ui.editpanel.inspector.SourceActor
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
@@ -20,7 +20,7 @@ sealed trait Element extends Serializable
  */
 sealed trait Segment extends Element {
   val id: Id
-  val source: Source[?]
+  val source: Source[? <: Product]
   val chain: FilterChain
 
   final def filters: Vector[Filter[?]] = chain.filters
@@ -55,9 +55,9 @@ sealed trait Segment extends Element {
   /**
    * 获取指定时间的产品。
    */
-  final def get(time: Timespan, track: Track): AnyRef = source.synchronized {
-    val generated: AnyRef = source.generate(time, track, this).asInstanceOf[AnyRef]
-    if (chain.isEmpty) generated else chain.lastFilter.filterOut.getData(chain).asInstanceOf[AnyRef]
+  final def get(time: Timespan, track: Track): Product = source.synchronized {
+    val generated = source.generate(time, track, this)
+    if (chain.isEmpty) generated else chain.lastFilter.filterOut.getData(chain).asInstanceOf[Product]
   }
 
   /**
@@ -79,7 +79,7 @@ sealed trait Segment extends Element {
     addFilter(filter)
   }
 
-  def getType: Class[?] = {
+  def getType: Class[? <: Product] = {
     source.getType
   }
 
@@ -139,8 +139,8 @@ sealed trait Content extends Segment {
  * 有界素材内容。origin 是素材 0 秒在时间轴上的位置，前边缘最多回退到素材起点。
  */
 @SerialVersionUID(1L)
-case class Clip(id: Id, source: Source[?], chain: FilterChain) extends Content {
-  def this(id: Id, source: Source[?]) = this(id, source, FilterChain.empty(source))
+case class Clip(id: Id, source: Source[? <: Product], chain: FilterChain) extends Content {
+  def this(id: Id, source: Source[? <: Product]) = this(id, source, FilterChain.empty(source))
 
   require(source.getDuration != Timespan.MaxValue,
     ("有界片段的源时长必须有限: ".in(Zh) | "The source duration of a bounded segment must be finite: ".in(En)).str() + source.displayName)
@@ -156,8 +156,8 @@ case class Clip(id: Id, source: Source[?], chain: FilterChain) extends Content {
  * 时长无界的内容，没有素材起点。origin 仅作内时间锚，前边缘不受它约束。
  */
 @SerialVersionUID(1L)
-case class Boundless(id: Id, source: Source[?], chain: FilterChain) extends Content {
-  def this(id: Id, source: Source[?]) = this(id, source, FilterChain.empty(source))
+case class Boundless(id: Id, source: Source[? <: Product], chain: FilterChain) extends Content {
+  def this(id: Id, source: Source[? <: Product]) = this(id, source, FilterChain.empty(source))
 
   require(source.getDuration == Timespan.MaxValue,
     ("无界片段的源时长必须无界: ".in(Zh) | "The source duration of an unbounded segment must be unbounded: ".in(En)).str() + source.displayName)
@@ -173,8 +173,8 @@ case class Boundless(id: Id, source: Source[?], chain: FilterChain) extends Cont
  * 转场。一种特殊的片段。对其来说的障碍与 [[Content]] 看到的障碍不同。
  */
 @SerialVersionUID(1L)
-case class Transition(id: Id, source: Source[?], chain: FilterChain) extends Segment {
-  def this(id: Id, source: Source[?]) = this(id, source, FilterChain.empty(source))
+case class Transition(id: Id, source: Source[? <: Product], chain: FilterChain) extends Segment {
+  def this(id: Id, source: Source[? <: Product]) = this(id, source, FilterChain.empty(source))
 
   override def withFilterChain(next: FilterChain): Transition = copy(chain = next)
 

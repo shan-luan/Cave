@@ -7,12 +7,13 @@ import com.badlogic.gdx.graphics.GL30
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.ui.editpanel.previewarea.TransActor
 
 import java.nio.ByteBuffer
 import scala.compiletime.uninitialized
 
-class ImgProduct extends Transformable with Renderable {
+class ImgProduct extends Product with Transformable with Renderable {
   override var transform: Transform = uninitialized
   private var pixels: ByteBuffer = uninitialized
   @volatile private var pixelsDirty: Boolean = false

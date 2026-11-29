@@ -1,7 +1,7 @@
 package com.lomekwi.cave.timeline
 
 import com.lomekwi.cave.collection.BiMap
-import com.lomekwi.cave.pipeline.{BlockSource, EvalClock}
+import com.lomekwi.cave.pipeline.{BlockSource, EvalClock, Product}
 import com.lomekwi.cave.project.{Id, IdSource}
 import com.lomekwi.cave.timeline.Timespan.*
 
@@ -623,7 +623,7 @@ case class Track private (index: Int,
   }
 
   /** 生成片段在绝对时间 time 的帧。片段值可能已被替换，按 Id 取当前值。 */
-  def frameAt(s: Segment, time: Instant): AnyRef = {
+  def frameAt(s: Segment, time: Instant): Product = {
     val current = segment(s.id)
     val relative = time - getOrigin(s.id)
     val f = EvalClock.withTime(time, relative) {

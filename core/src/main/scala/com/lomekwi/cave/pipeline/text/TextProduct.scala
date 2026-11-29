@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.pipeline.image.Transform
 import com.lomekwi.cave.pipeline.image.Transformable
 import com.lomekwi.cave.timeline.Track
@@ -15,7 +16,7 @@ import com.lomekwi.cave.ui.editpanel.previewarea.TransActor
 import scala.compiletime.uninitialized
 import scala.jdk.CollectionConverters.*
 
-class TextProduct extends Transformable {
+class TextProduct extends Product with Transformable {
   @volatile private var text: String = uninitialized
   @volatile private var font: BitmapFont = uninitialized
   private final val layout: GlyphLayout = new GlyphLayout()

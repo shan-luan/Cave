@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.GL30
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
+import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.pipeline.image.ImgProduct
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.resource.decoder.ImgDecRes
@@ -50,7 +51,7 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
 
   final val frameLength: Timespan = Timespan.SECOND / 30
 
-  override def get(consumer: AnyRef, time: Timespan, result: AnyRef): Unit = {
+  override def get(consumer: AnyRef, time: Timespan, product: Product): Unit = {
     if (!decoded) {
       Using.resource(new ImgDecRes(this)) { dec =>
         dec.start()
@@ -61,9 +62,9 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
       }
       decoded = true
     }
-    val imgFrame = result.asInstanceOf[ImgProduct]
-    imgFrame.setPixels(cachedPixels)
-    imgFrame.unpackRowLength = unpackRowLength
+    val imgProduct = product.asInstanceOf[ImgProduct]
+    imgProduct.setPixels(cachedPixels)
+    imgProduct.unpackRowLength = unpackRowLength
   }
 
   override def sync(consumer: AnyRef, time: Timespan): Unit = {
