@@ -17,7 +17,7 @@ class TextFilterTest extends munit.FunSuite {
     var segment: Segment = new TxtCont
     segment = segment.attach(new TextFilter())
 
-    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[TextFrame].getText, ORIGIN)
+    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[TextProduct].getText, ORIGIN)
   }
 
   test("全部替换时重写所有匹配") {
@@ -27,7 +27,7 @@ class TextFilterTest extends munit.FunSuite {
     segment = segment.setFilterDefault(filter.regexIn, "o")
     segment = segment.setFilterDefault(filter.replaceIn, "0")
 
-    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[TextFrame].getText, "hell0 w0rld")
+    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[TextProduct].getText, "hell0 w0rld")
   }
 
   test("无匹配时保留原文") {
@@ -37,7 +37,7 @@ class TextFilterTest extends munit.FunSuite {
     segment = segment.setFilterDefault(filter.regexIn, "z")
     segment = segment.setFilterDefault(filter.replaceIn, "!")
 
-    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[TextFrame].getText, ORIGIN)
+    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[TextProduct].getText, ORIGIN)
   }
 
   test("正则非法时抛异常") {
@@ -63,7 +63,7 @@ class TextFilterTest extends munit.FunSuite {
     segment = segment.setFilterDefault(filter.regexIn, "l")
     segment = segment.setFilterDefault(filter.replaceIn, "L")
 
-    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[TextFrame].getText, "heLLo worLd")
+    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[TextProduct].getText, "heLLo worLd")
   }
 }
 
@@ -72,14 +72,14 @@ object TextFilterTest {
 
   private final class TxtCont extends Boundless(TestIds.nextId(), new TxtSource)
 
-  private final class TxtSource extends Source[TextFrame] {
-    override protected def produce(time: Timespan, track: Track, segment: Segment): TextFrame = {
-      if (frame == null) {
-        frame = new TextFrame(-1)
+  private final class TxtSource extends Source[TextProduct] {
+    override protected def produce(time: Timespan, track: Track, segment: Segment): TextProduct = {
+      if (product == null) {
+        product = new TextProduct()
       }
       // 真实源在每次产出时把帧恢复到基线，替换的语义依赖这一点
-      frame.setText(ORIGIN)
-      frame
+      product.setText(ORIGIN)
+      product
     }
 
     override def getLengthPerExportFrame: Timespan = {

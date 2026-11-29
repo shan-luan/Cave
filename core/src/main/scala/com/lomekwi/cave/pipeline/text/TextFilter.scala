@@ -10,10 +10,10 @@ import java.util.regex.{Pattern, PatternSyntaxException}
 import scala.compiletime.uninitialized
 
 /**
- * 对 [[TextFrame]] 的文本执行正则替换的滤镜。
+ * 对 [[TextProduct]] 的文本执行正则替换的滤镜。
  */
 @SerialVersionUID(1L)
-class TextFilter extends Filter[TextFrame] {
+class TextFilter extends Filter[TextProduct] {
   private[text] final val regexIn: Node.InPort[String] = new Node.InPort[String](("正则".in(Zh) | "Regex".in(En)).str(), "", classOf[String])
   private[text] final val replaceIn: Node.InPort[String] = new Node.InPort[String](("替换".in(Zh) | "Replace".in(En)).str(), "", classOf[String])
 
@@ -25,17 +25,17 @@ class TextFilter extends Filter[TextFrame] {
   override val otherInPorts: Vector[Node.InPort[?]] = Vector(regexIn, replaceIn)
 
   override val filterOut: FilterOut = new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
-    override def getData(context: FilterChain | NodeGraph): TextFrame = {
-      val frame: TextFrame = filterIn.getData(context)
-      if (frame != null) {
-        val text = frame.getText
+    override def getData(context: FilterChain | NodeGraph): TextProduct = {
+      val product: TextProduct = filterIn.getData(context)
+      if (product != null) {
+        val text = product.getText
         val regex = regexIn.getData(context)
         val replacement = replaceIn.getData(context)
         if (text != null && regex != null && replacement != null) {
           try {
             val replaced = patternFor(regex).matcher(text).replaceAll(replacement)
             if (replaced != text) {
-              frame.setText(replaced)
+              product.setText(replaced)
             }
           } catch {
             case e: PatternSyntaxException =>
@@ -43,7 +43,7 @@ class TextFilter extends Filter[TextFrame] {
           }
         }
       }
-      frame
+      product
     }
   }
 

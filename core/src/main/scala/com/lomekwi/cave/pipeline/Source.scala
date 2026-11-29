@@ -14,12 +14,12 @@ import scala.reflect.ClassTag
  * @tparam T 帧类型
  */
 @SerialVersionUID(1L)
-abstract class Source[T <: Frame](using ClassTag[T]) extends Filter[T] with Serializable {
-  @transient protected var frame: T = null.asInstanceOf[T]
+abstract class Source[T](using ClassTag[T]) extends Filter[T] with Serializable {
+  @transient protected var product: T = null.asInstanceOf[T]
 
   final val headOut: FilterOut = new FilterOut {
     override def getData(context: FilterChain | NodeGraph): T = {
-      frame
+      product
     }
 
     override def getType(context: FilterChain | NodeGraph): Class[? <: T] = {
@@ -41,8 +41,8 @@ abstract class Source[T <: Frame](using ClassTag[T]) extends Filter[T] with Seri
    * @param segment 宿主片段
    */
   final def generate(time: Timespan, track: Track, segment: Segment): T = {
-    frame = produce(time, track, segment)
-    frame
+    product = produce(time, track, segment)
+    product
   }
 
   /**
@@ -86,7 +86,7 @@ abstract class Source[T <: Frame](using ClassTag[T]) extends Filter[T] with Seri
   /**
    * 由本源与给定源构造转场源。
    */
-  def createTransition(source: Source[?]): TransitionSource[? <: Frame, ? <: Frame] = {
+  def createTransition(source: Source[?]): TransitionSource[?, ?] = {
     throw new UnsupportedOperationException(("本源不支持构造转场: ".in(Zh) | "This source does not support creating transitions: ".in(En)).str() + displayName)
   }
 

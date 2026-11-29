@@ -1,6 +1,6 @@
 package com.lomekwi.cave.resource.decoder
 
-import com.lomekwi.cave.pipeline.image.ImgFrame
+import com.lomekwi.cave.pipeline.image.ImgProduct
 import com.lomekwi.cave.resource.media.ImgRes
 import com.lomekwi.cave.timeline.Timespan
 import org.bytedeco.javacv.Frame
@@ -10,7 +10,7 @@ import java.nio.ByteBuffer
 import org.bytedeco.ffmpeg.global.avutil.AV_PIX_FMT_RGBA
 import scala.compiletime.uninitialized
 
-class ImgDecRes(segment: ImgRes) extends DecRes[ImgFrame](segment) {
+class ImgDecRes(segment: ImgRes) extends DecRes[ImgProduct](segment) {
   var cachedPixels: ByteBuffer = uninitialized
   var unpackRowLength: Int = 0
 
@@ -50,12 +50,12 @@ class ImgDecRes(segment: ImgRes) extends DecRes[ImgFrame](segment) {
     }
   }
 
-  override def get(time: Timespan, frame: ImgFrame): Unit = {
+  override def get(time: Timespan, product: ImgProduct): Unit = {
     if (!initialized) {
       start()
     }
     if (cachedPixels != null) {
-      frame.setPixels(cachedPixels)
+      product.setPixels(cachedPixels)
     } else {
       val grabbed = grab()
       if (grabbed != null && grabbed.image != null && grabbed.image(0) != null) {
@@ -69,7 +69,7 @@ class ImgDecRes(segment: ImgRes) extends DecRes[ImgFrame](segment) {
         copy.flip()
         cachedPixels = copy
       }
-      frame.setPixels(cachedPixels)
+      product.setPixels(cachedPixels)
     }
   }
 

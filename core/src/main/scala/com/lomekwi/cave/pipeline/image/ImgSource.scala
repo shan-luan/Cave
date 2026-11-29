@@ -14,9 +14,10 @@ import com.lomekwi.cave.ui.editpanel.tlarea.{TlImgSegmentActor, TlSegmentActor}
 import java.util.concurrent.CountDownLatch
 
 @SerialVersionUID(1L)
-class ImgSource(var imgRes: ImgRes) extends Source[ImgFrame] {
+class ImgSource(var imgRes: ImgRes) extends Source[ImgProduct] {
   @transient private lazy val texture: Texture = new Texture(imgRes.width, imgRes.height, Pixmap.Format.RGBA8888)
   @volatile @transient private var initialized: Boolean = false
+  private var lastTrackIndex: Int = -1
 
   private val widthOut: Node.OutPort[Double] = new Node.OutPort[Double](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = imgRes.width.toDouble
@@ -32,16 +33,17 @@ class ImgSource(var imgRes: ImgRes) extends Source[ImgFrame] {
     imgRes.sync(segment, time)
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): ImgFrame = {
-    if (frame != null && frame.trackIndex != track.index) {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): ImgProduct = {
+    if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
+    lastTrackIndex = track.index
     val cd = new CountDownLatch(1)
     if (!initialized) {
       Gdx.app.postRunnable(() => {
-        frame = new ImgFrame(track.index, segment.id)
-        frame.texture = texture
-        frame.transform = new Transform(0, 0, 0)
+        product = new ImgProduct()
+        product.texture = texture
+        product.transform = new Transform(0, 0, 0)
         initialized = true
         cd.countDown()
       })
@@ -54,14 +56,14 @@ class ImgSource(var imgRes: ImgRes) extends Source[ImgFrame] {
       }
     }
     try {
-      imgRes.get(segment, time, frame)
+      imgRes.get(segment, time, product)
     } catch {
       case e: Exception =>
         throw new RuntimeException(e)
     }
-    frame.transform.reset(0, 0)
-    frame.opacity = 1f
-    frame
+    product.transform.reset(0, 0)
+    product.opacity = 1f
+    product
   }
 
   override def getLengthPerExportFrame: Timespan = {
@@ -85,11 +87,11 @@ class ImgSource(var imgRes: ImgRes) extends Source[ImgFrame] {
   }
 
   override def canCreateTransitionWith(source: Source[?]): Boolean = {
-    classOf[ImgFrame].isAssignableFrom(source.getType)
+    classOf[ImgProduct].isAssignableFrom(source.getType)
   }
 
-  override def createTransition(source: Source[?]): TransitionSource[ImgFrame, BiRenderFrame] = {
-    new CrossfadeSource(this, source.asInstanceOf[Source[ImgFrame]])
+  override def createTransition(source: Source[?]): TransitionSource[ImgProduct, BiRenderProduct] = {
+    new CrossfadeSource(this, source.asInstanceOf[Source[ImgProduct]])
   }
 
   override def onDuplicate(original: Source[?]): Unit = {

@@ -10,7 +10,7 @@ import com.google.common.eventbus.Subscribe
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.selection.SegmentSetSelectedEvent
 import com.lomekwi.cave.project.Id
-import com.lomekwi.cave.pipeline.{Frame, GapFrame}
+import com.lomekwi.cave.pipeline.GapEvent
 import com.lomekwi.cave.pipeline.image.Renderable
 import com.lomekwi.cave.project.ProjectSession
 import com.lomekwi.cave.task.{ExportOptionsSet, ExportPresetsChangedEvent}
@@ -26,7 +26,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
 
   private final val panZoom: PanZoomCanvas = new PanZoomCanvas(0.07f, 30f, 1000f)
   private final val canvas: Group = panZoom.canvas
-  private final val frames: mutable.ArrayBuffer[Frame & Renderable] = mutable.ArrayBuffer.empty[Frame & Renderable]
+  private final val products: mutable.ArrayBuffer[Renderable] = mutable.ArrayBuffer.empty[Renderable]
   private var refViewportArea: Float = -1f
   private var lastWidth: Float = 0
   private var exportOpts: ExportOptionsSet = uninitialized
@@ -50,7 +50,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
       }
 
       override def clicked(event: InputEvent, x: Float, y: Float): Unit = {
-        if (!event.getTarget.isInstanceOf[TransFrameActor]) {
+        if (!event.getTarget.isInstanceOf[TransActor]) {
           val editPanel = App.root.getFrontendEditPanel
           if (editPanel != null) {
             val timelineView = editPanel.getTimelineView
@@ -68,55 +68,55 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   }
 
   @Subscribe
-  def sink(frame: Renderable): Unit = {
-    val f = frame.asInstanceOf[Frame & Renderable]
-    val idx: Int = f.trackIndex
+  def sink(product: Renderable): Unit = {
+    val idx: Int = session.producedAt.get(product).trackIndex
     session.worker(idx).sinkPhaser.register()
     Gdx.app.postRunnable(() => {
-      setFrame(f)
-      canvas.addActor(f.actor)
+      setProduct(product)
+      canvas.addActor(product.actor)
       session.worker(idx).sinkPhaser.arriveAndDeregister()
     })
   }
 
-  private def setFrame(frame: Frame & Renderable): Unit = {
-    val idx: Int = frame.trackIndex
-    while (idx >= frames.size) {
-      frames.append(null)
+  private def setProduct(product: Renderable): Unit = {
+    val idx: Int = session.producedAt.get(product).trackIndex
+    while (idx >= products.size) {
+      products.append(null)
     }
-    val legacy = frames(idx)
-    if (legacy eq frame) return
-    frames(idx) = frame
+    val legacy = products(idx)
+    if (legacy eq product) return
+    products(idx) = product
     if (legacy != null && legacy.actor != null) {
       canvas.removeActor(legacy.actor)
     }
   }
 
   //TODO:减少对象分配开销
-  private def clearFrames(idx: Int): Unit = {
+  private def clearProducts(idx: Int): Unit = {
     Gdx.app.postRunnable(() => {
-      val inBounds = idx >= 0 && idx < frames.size
-      val frame = if (inBounds) frames(idx) else null
-      if (frame != null && frame.actor != null) {
-        frames(idx) = null
-        canvas.removeActor(frame.actor)
+      val inBounds = idx >= 0 && idx < products.size
+      val product = if (inBounds) products(idx) else null
+      if (product != null && product.actor != null) {
+        products(idx) = null
+        canvas.removeActor(product.actor)
       }
     })
   }
 
   @Subscribe
-  def clear(event: GapFrame): Unit = {
-    clearFrames(event.trackIndex)
+  def clear(event: GapEvent): Unit = {
+    clearProducts(event.trackIndex)
   }
 
   @Subscribe
   def onSelectionChanged(event: SegmentSetSelectedEvent): Unit = {
     if (!(event.set.timeline eq session.timeline)) return
-    for (frame <- frames) {
-      if (frame != null) {
-        frame.actor match {
-          case tfa: TransFrameActor =>
-            val selected = frame.segmentId != Id.noId() && event.set.contains(frame.segmentId)
+    for (product <- products) {
+      if (product != null) {
+        product.actor match {
+          case tfa: TransActor =>
+            val segId = session.producedAt.get(product).segmentId
+            val selected = segId != Id.noId() && event.set.contains(segId)
             tfa.setSelected(selected)
           case _ =>
         }
@@ -128,9 +128,9 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
     super.act(delta)
     canvas.setZIndex(0)
     var i = 0
-    for (frame <- frames) {
-      if (!(frame == null || frame.closed)) {
-        val actor = frame.actor
+    for (product <- products) {
+      if (product != null) {
+        val actor = product.actor
         if (actor != null && (actor.getParent eq canvas)) {
           actor.setZIndex(i)
           i += 1
@@ -150,7 +150,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   private def drawSnapGuides(): Unit = {
     val drawer = App.root.shapeDrawer
     canvas.getChildren.asScala.foreach {
-      case tfa: TransFrameActor =>
+      case tfa: TransActor =>
         val lx = tfa.snapLineX
         val ly = tfa.snapLineY
         if (!(java.lang.Float.isNaN(lx) && java.lang.Float.isNaN(ly))) {

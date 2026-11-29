@@ -2,7 +2,7 @@ package com.lomekwi.cave.timeline
 
 import com.lomekwi.cave.app.AppAudioOut
 import com.lomekwi.cave.pipeline.{Source, TransitionSource}
-import com.lomekwi.cave.pipeline.audio.{AudCrossfadeSource, AudFrame}
+import com.lomekwi.cave.pipeline.audio.{AudCrossfadeSource, AudProduct}
 import com.lomekwi.cave.project.{TestIds, TestProject}
 import com.lomekwi.cave.resource.decoder.AudDecRes
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
@@ -21,13 +21,13 @@ class AudTransitionTrackTest extends GdxTestBase {
   }
 
   /** 产出固定填充值帧的音频探针源。 */
-  private class AudProbeSource(fill: Float) extends Source[AudFrame] {
-    override protected def produce(time: Timespan, track: Track, segment: Segment): AudFrame = {
-      if (frame == null || frame.trackIndex != track.index) {
-        frame = new AudFrame(AppAudioOut.SAMPLE_RATE, track.index)
+  private class AudProbeSource(fill: Float) extends Source[AudProduct] {
+    override protected def produce(time: Timespan, track: Track, segment: Segment): AudProduct = {
+      if (product == null) {
+        product = new AudProduct(AppAudioOut.SAMPLE_RATE)
       }
-      frame.samples = Array.fill(AudDecRes.FRAME_SIZE)(fill)
-      frame
+      product.samples = Array.fill(AudDecRes.FRAME_SIZE)(fill)
+      product
     }
 
     override def getLengthPerExportFrame: Timespan = Timespan(1)
@@ -41,11 +41,11 @@ class AudTransitionTrackTest extends GdxTestBase {
     override def createTlSegmentActor(segment: Segment): TlSegmentActor = null
 
     override def canCreateTransitionWith(source: Source[?]): Boolean = {
-      classOf[AudFrame].isAssignableFrom(source.getType)
+      classOf[AudProduct].isAssignableFrom(source.getType)
     }
 
-    override def createTransition(source: Source[?]): TransitionSource[AudFrame, AudFrame] = {
-      new AudCrossfadeSource(this, source.asInstanceOf[Source[AudFrame]])
+    override def createTransition(source: Source[?]): TransitionSource[AudProduct, AudProduct] = {
+      new AudCrossfadeSource(this, source.asInstanceOf[Source[AudProduct]])
     }
   }
 
@@ -61,7 +61,7 @@ class AudTransitionTrackTest extends GdxTestBase {
     }
     assert(transition.source.isInstanceOf[AudCrossfadeSource])
 
-    val mixed = current.frameAt(transition, at(600)).asInstanceOf[AudFrame]
+    val mixed = current.frameAt(transition, at(600)).asInstanceOf[AudProduct]
     val expected = 0.5f * math.cos(0.2f * math.Pi / 2).toFloat - 0.25f * math.sin(0.2f * math.Pi / 2).toFloat
     assertEqualsFloat(mixed.samples(0), expected, 1e-5f)
   }

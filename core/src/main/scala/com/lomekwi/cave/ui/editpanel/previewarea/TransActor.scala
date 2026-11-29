@@ -7,11 +7,11 @@ import com.badlogic.gdx.math.{Matrix4, Rectangle, Vector2}
 import com.badlogic.gdx.scenes.scene2d.{Actor, InputEvent, InputListener}
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.selection.Selectable
-import com.lomekwi.cave.pipeline.{Filter, Frame, Node}
+import com.lomekwi.cave.pipeline.{Filter, Node}
 import com.lomekwi.cave.pipeline.image.{TransNode, Transform, Transformable}
 import com.lomekwi.cave.playback.RefreshRequestEvent
 import com.lomekwi.cave.task.ExportOptionsSet
-import com.lomekwi.cave.project.{Id, ProjectSession}
+import com.lomekwi.cave.project.{Id, ProducedAt, ProjectSession}
 import com.lomekwi.cave.timeline.Segment
 import com.lomekwi.cave.ui.Colors
 import space.earlygrey.shapedrawer.ShapeDrawer
@@ -20,8 +20,8 @@ import scala.collection.mutable
 import scala.compiletime.uninitialized
 import scala.jdk.CollectionConverters.*
 
-class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectable {
-  private var frame: Frame = uninitialized
+class TransActor(frame0: Transformable) extends Actor with Selectable {
+  private var product: Transformable = uninitialized
   private var transformable: Transformable = uninitialized
 
   private var selected: Boolean = false
@@ -66,12 +66,17 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
   var snapLineX: Float = Float.NaN
   var snapLineY: Float = Float.NaN
 
-  this.frame = frame0
+  this.product = frame0
   this.transformable = frame0
+
+  private def frameSegmentId: Id = {
+    val c = App.root.getFrontendSession
+    if (c == null) Id.noId() else c.producedAt.getOrDefault(product, ProducedAt(-1, Id.noId())).segmentId
+  }
 
   private def frameSegment: Segment = {
     val c = App.root.getFrontendSession
-    if (c == null) null else c.timeline.segment(frame.segmentId).orNull
+    if (c == null) null else c.timeline.segment(frameSegmentId).orNull
   }
 
   addListener(new InputListener {
@@ -86,7 +91,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
         return true
       }
 
-      dragModifier = TransFrameActor.findTransNode(segment)
+      dragModifier = TransActor.findTransNode(segment)
       if (dragModifier != null) {
         startNodeDx = transValue(segment, dragModifier.dx).toFloat
         startNodeDy = transValue(segment, dragModifier.dy).toFloat
@@ -104,10 +109,10 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
       if (gizmoDragging) {
         updateGizmoDrag(event.getStageX, event.getStageY)
       } else {
-        if (dragModifier == null && frame.segmentId != Id.noId()) {
+        if (dragModifier == null && frameSegmentId != Id.noId()) {
           val segment = frameSegment
           if (segment != null) {
-            dragModifier = TransFrameActor.findOrCreateTransNode(segment)
+            dragModifier = TransActor.findOrCreateTransNode(segment)
             startNodeDx = transValue(segment, dragModifier.dx).toFloat
             startNodeDy = transValue(segment, dragModifier.dy).toFloat
             computeDragContext()
@@ -136,7 +141,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
         val segment: Segment = frameSegment
         val editPanel = App.root.getFrontendEditPanel
         if (segment != null && editPanel != null) {
-          editPanel.getTimelineView.selectSegment(frame.segmentId, Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))
+          editPanel.getTimelineView.selectSegment(frameSegmentId, Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))
         }
       }
       dragModifier = null
@@ -166,19 +171,19 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
     }
   })
 
-  def rebind[T <: Frame & Transformable](frame: T): Unit = {
-    this.frame = frame
-    this.transformable = frame
+  def rebind(product: Transformable): Unit = {
+    this.product = product
+    this.transformable = product
   }
 
   override def draw(batch: Batch, parentAlpha: Float): Unit = {
     super.draw(batch, parentAlpha)
     transformable.render(batch)
     if (selected) {
-      TransFrameActor.tmpMatrix.set(batch.getTransformMatrix)
-      batch.setTransformMatrix(TransFrameActor.IDENTITY)
+      TransActor.tmpMatrix.set(batch.getTransformMatrix)
+      batch.setTransformMatrix(TransActor.IDENTITY)
       gizmo.draw(gizmoHandle)
-      batch.setTransformMatrix(TransFrameActor.tmpMatrix)
+      batch.setTransformMatrix(TransActor.tmpMatrix)
     }
   }
 
@@ -199,12 +204,12 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
     setScaleY(if (transform.flipY) -1f else 1f)
 
     if (dragModifier != null && getParent != null && getStage != null) {
-      TransFrameActor.dragStagePos.set(Gdx.input.getX.toFloat, Gdx.input.getY.toFloat)
-      getStage.screenToStageCoordinates(TransFrameActor.dragStagePos)
+      TransActor.dragStagePos.set(Gdx.input.getX.toFloat, Gdx.input.getY.toFloat)
+      getStage.screenToStageCoordinates(TransActor.dragStagePos)
       if (gizmoDragging) {
-        updateGizmoDrag(TransFrameActor.dragStagePos.x, TransFrameActor.dragStagePos.y)
+        updateGizmoDrag(TransActor.dragStagePos.x, TransActor.dragStagePos.y)
       } else if (dragging) {
-        updateDrag(TransFrameActor.dragStagePos.x, TransFrameActor.dragStagePos.y)
+        updateDrag(TransActor.dragStagePos.x, TransActor.dragStagePos.y)
       }
     }
   }
@@ -222,7 +227,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
 
     var handleOff: Float = 0
     if (selected) {
-      handleOff = TransFrameActor.ROTATE_OFFSET_LOCAL
+      handleOff = TransActor.ROTATE_OFFSET_LOCAL
       val p = getParent
       if (p != null) {
         val ps = Math.min(Math.abs(p.getScaleX), Math.abs(p.getScaleY))
@@ -242,38 +247,38 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
     }
     if (preview == null) return true
 
-    TransFrameActor.hitCorner1.set(extLeft, extBottom)
-    TransFrameActor.hitCorner2.set(extRight, extBottom)
-    TransFrameActor.hitCorner3.set(extLeft, extTop)
-    TransFrameActor.hitCorner4.set(extRight, extTop)
-    localToStageCoordinates(TransFrameActor.hitCorner1)
-    localToStageCoordinates(TransFrameActor.hitCorner2)
-    localToStageCoordinates(TransFrameActor.hitCorner3)
-    localToStageCoordinates(TransFrameActor.hitCorner4)
-    TransFrameActor.actorBounds.set(Math.min(Math.min(TransFrameActor.hitCorner1.x, TransFrameActor.hitCorner2.x), Math.min(TransFrameActor.hitCorner3.x, TransFrameActor.hitCorner4.x)),
-      Math.min(Math.min(TransFrameActor.hitCorner1.y, TransFrameActor.hitCorner2.y), Math.min(TransFrameActor.hitCorner3.y, TransFrameActor.hitCorner4.y)),
-      Math.max(Math.max(TransFrameActor.hitCorner1.x, TransFrameActor.hitCorner2.x), Math.max(TransFrameActor.hitCorner3.x, TransFrameActor.hitCorner4.x)) - Math.min(Math.min(TransFrameActor.hitCorner1.x, TransFrameActor.hitCorner2.x), Math.min(TransFrameActor.hitCorner3.x, TransFrameActor.hitCorner4.x)),
-      Math.max(Math.max(TransFrameActor.hitCorner1.y, TransFrameActor.hitCorner2.y), Math.max(TransFrameActor.hitCorner3.y, TransFrameActor.hitCorner4.y)) - Math.min(Math.min(TransFrameActor.hitCorner1.y, TransFrameActor.hitCorner2.y), Math.min(TransFrameActor.hitCorner3.y, TransFrameActor.hitCorner4.y)))
+    TransActor.hitCorner1.set(extLeft, extBottom)
+    TransActor.hitCorner2.set(extRight, extBottom)
+    TransActor.hitCorner3.set(extLeft, extTop)
+    TransActor.hitCorner4.set(extRight, extTop)
+    localToStageCoordinates(TransActor.hitCorner1)
+    localToStageCoordinates(TransActor.hitCorner2)
+    localToStageCoordinates(TransActor.hitCorner3)
+    localToStageCoordinates(TransActor.hitCorner4)
+    TransActor.actorBounds.set(Math.min(Math.min(TransActor.hitCorner1.x, TransActor.hitCorner2.x), Math.min(TransActor.hitCorner3.x, TransActor.hitCorner4.x)),
+      Math.min(Math.min(TransActor.hitCorner1.y, TransActor.hitCorner2.y), Math.min(TransActor.hitCorner3.y, TransActor.hitCorner4.y)),
+      Math.max(Math.max(TransActor.hitCorner1.x, TransActor.hitCorner2.x), Math.max(TransActor.hitCorner3.x, TransActor.hitCorner4.x)) - Math.min(Math.min(TransActor.hitCorner1.x, TransActor.hitCorner2.x), Math.min(TransActor.hitCorner3.x, TransActor.hitCorner4.x)),
+      Math.max(Math.max(TransActor.hitCorner1.y, TransActor.hitCorner2.y), Math.max(TransActor.hitCorner3.y, TransActor.hitCorner4.y)) - Math.min(Math.min(TransActor.hitCorner1.y, TransActor.hitCorner2.y), Math.min(TransActor.hitCorner3.y, TransActor.hitCorner4.y)))
 
-    TransFrameActor.hitCorner1.set(0f, 0f)
-    TransFrameActor.hitCorner2.set(preview.getWidth, preview.getHeight)
-    preview.localToStageCoordinates(TransFrameActor.hitCorner1)
-    preview.localToStageCoordinates(TransFrameActor.hitCorner2)
-    TransFrameActor.previewBounds.set(Math.min(TransFrameActor.hitCorner1.x, TransFrameActor.hitCorner2.x),
-      Math.min(TransFrameActor.hitCorner1.y, TransFrameActor.hitCorner2.y),
-      Math.abs(TransFrameActor.hitCorner2.x - TransFrameActor.hitCorner1.x),
-      Math.abs(TransFrameActor.hitCorner2.y - TransFrameActor.hitCorner1.y))
+    TransActor.hitCorner1.set(0f, 0f)
+    TransActor.hitCorner2.set(preview.getWidth, preview.getHeight)
+    preview.localToStageCoordinates(TransActor.hitCorner1)
+    preview.localToStageCoordinates(TransActor.hitCorner2)
+    TransActor.previewBounds.set(Math.min(TransActor.hitCorner1.x, TransActor.hitCorner2.x),
+      Math.min(TransActor.hitCorner1.y, TransActor.hitCorner2.y),
+      Math.abs(TransActor.hitCorner2.x - TransActor.hitCorner1.x),
+      Math.abs(TransActor.hitCorner2.y - TransActor.hitCorner1.y))
 
-    TransFrameActor.intersectBounds.set(TransFrameActor.actorBounds)
-    TransFrameActor.intersectBounds.x = Math.max(TransFrameActor.actorBounds.x, TransFrameActor.previewBounds.x)
-    TransFrameActor.intersectBounds.y = Math.max(TransFrameActor.actorBounds.y, TransFrameActor.previewBounds.y)
-    TransFrameActor.intersectBounds.width = Math.min(TransFrameActor.actorBounds.x + TransFrameActor.actorBounds.width, TransFrameActor.previewBounds.x + TransFrameActor.previewBounds.width) - TransFrameActor.intersectBounds.x
-    TransFrameActor.intersectBounds.height = Math.min(TransFrameActor.actorBounds.y + TransFrameActor.actorBounds.height, TransFrameActor.previewBounds.y + TransFrameActor.previewBounds.height) - TransFrameActor.intersectBounds.y
-    if (TransFrameActor.intersectBounds.width <= 0 || TransFrameActor.intersectBounds.height <= 0) return false
+    TransActor.intersectBounds.set(TransActor.actorBounds)
+    TransActor.intersectBounds.x = Math.max(TransActor.actorBounds.x, TransActor.previewBounds.x)
+    TransActor.intersectBounds.y = Math.max(TransActor.actorBounds.y, TransActor.previewBounds.y)
+    TransActor.intersectBounds.width = Math.min(TransActor.actorBounds.x + TransActor.actorBounds.width, TransActor.previewBounds.x + TransActor.previewBounds.width) - TransActor.intersectBounds.x
+    TransActor.intersectBounds.height = Math.min(TransActor.actorBounds.y + TransActor.actorBounds.height, TransActor.previewBounds.y + TransActor.previewBounds.height) - TransActor.intersectBounds.y
+    if (TransActor.intersectBounds.width <= 0 || TransActor.intersectBounds.height <= 0) return false
 
-    TransFrameActor.hitCorner1.set(x, y)
-    localToStageCoordinates(TransFrameActor.hitCorner1)
-    TransFrameActor.intersectBounds.contains(TransFrameActor.hitCorner1.x, TransFrameActor.hitCorner1.y)
+    TransActor.hitCorner1.set(x, y)
+    localToStageCoordinates(TransActor.hitCorner1)
+    TransActor.intersectBounds.contains(TransActor.hitCorner1.x, TransActor.hitCorner1.y)
   }
 
   private def localToParent(lx: Float, ly: Float, out: Vector2): Unit = {
@@ -311,7 +316,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
     gizmoHandle = handle
     gizmoDragging = true
 
-    dragModifier = TransFrameActor.findOrCreateTransNode(segment)
+    dragModifier = TransActor.findOrCreateTransNode(segment)
     gizmoStartW = getWidth
     gizmoStartH = getHeight
     gizmoStartDx = transValue(segment, dragModifier.dx).toFloat
@@ -350,10 +355,10 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
       case Gizmo.Handle.ROTATE =>
     }
 
-    TransFrameActor.tmp1.set(gizmoAnchorLocalX, gizmoAnchorLocalY)
-    localToStageCoordinates(TransFrameActor.tmp1)
-    gizmoAnchorStageX = TransFrameActor.tmp1.x
-    gizmoAnchorStageY = TransFrameActor.tmp1.y
+    TransActor.tmp1.set(gizmoAnchorLocalX, gizmoAnchorLocalY)
+    localToStageCoordinates(TransActor.tmp1)
+    gizmoAnchorStageX = TransActor.tmp1.x
+    gizmoAnchorStageY = TransActor.tmp1.y
 
     val totalRad = Math.toRadians(getRotation.toDouble).toFloat
     gizmoCos = Math.cos(totalRad.toDouble).toFloat
@@ -362,7 +367,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
     gizmoFlipY = getScaleY < 0
 
     if (handle == Gizmo.Handle.ROTATE) {
-      val centerStagePos = TransFrameActor.tmp1
+      val centerStagePos = TransActor.tmp1
       centerStagePos.set(getWidth / 2f, getHeight / 2f)
       localToStageCoordinates(centerStagePos)
       gizmoStartAngle = Math.toDegrees(Math.atan2((stageY - centerStagePos.y).toDouble, (stageX - centerStagePos.x).toDouble)).toFloat
@@ -403,8 +408,8 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
         if (Math.abs(anchorY - localY) < 0.01f) localY = anchorY + 0.01f
         var scaleW = Math.abs(anchorX - localX) / gizmoStartW
         var scaleH = Math.abs(anchorY - localY) / gizmoStartH
-        scaleW = Math.max(TransFrameActor.MIN_SCALE, scaleW)
-        scaleH = Math.max(TransFrameActor.MIN_SCALE, scaleH)
+        scaleW = Math.max(TransActor.MIN_SCALE, scaleW)
+        scaleH = Math.max(TransActor.MIN_SCALE, scaleH)
         if (!freeScale) {
           val s = Math.sqrt((scaleW * scaleH).toDouble).toFloat
           scaleW = s
@@ -415,16 +420,16 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
       case Gizmo.Handle.N | Gizmo.Handle.S =>
         val topY = if (gizmoHandle == Gizmo.Handle.N) localY else gizmoAnchorLocalY
         val bottomY = if (gizmoHandle == Gizmo.Handle.S) localY else gizmoAnchorLocalY
-        val newH = Math.max(TransFrameActor.MIN_SIZE, Math.abs(topY - bottomY))
+        val newH = Math.max(TransActor.MIN_SIZE, Math.abs(topY - bottomY))
         var scaleH1 = newH / gizmoStartH
-        scaleH1 = Math.max(TransFrameActor.MIN_SCALE, scaleH1)
+        scaleH1 = Math.max(TransActor.MIN_SCALE, scaleH1)
         newScaleY = gizmoStartScaleY * scaleH1
       case Gizmo.Handle.E | Gizmo.Handle.W =>
         val rightX = if (gizmoHandle == Gizmo.Handle.E) localX else gizmoAnchorLocalX
         val leftX = if (gizmoHandle == Gizmo.Handle.W) localX else gizmoAnchorLocalX
-        val newW = Math.max(TransFrameActor.MIN_SIZE, Math.abs(rightX - leftX))
+        val newW = Math.max(TransActor.MIN_SIZE, Math.abs(rightX - leftX))
         var scaleW1 = newW / gizmoStartW
-        scaleW1 = Math.max(TransFrameActor.MIN_SCALE, scaleW1)
+        scaleW1 = Math.max(TransActor.MIN_SCALE, scaleW1)
         newScaleX = gizmoStartScaleX * scaleW1
       case Gizmo.Handle.ROTATE =>
     }
@@ -459,7 +464,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
   }
 
   private def updateRotateDrag(stageX: Float, stageY: Float): Unit = {
-    val centerStagePos = TransFrameActor.tmp1
+    val centerStagePos = TransActor.tmp1
     centerStagePos.set(getWidth / 2f, getHeight / 2f)
     localToStageCoordinates(centerStagePos)
     val currentAngle = Math.toDegrees(Math.atan2((stageY - centerStagePos.y).toDouble, (stageX - centerStagePos.x).toDouble)).toFloat
@@ -497,8 +502,8 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
     var dx = canvasX - startCanvasX
     var dy = canvasY - startCanvasY
     computeSnapAdjustment(dx, dy)
-    dx += TransFrameActor.snapAdjust.x
-    dy += TransFrameActor.snapAdjust.y
+    dx += TransActor.snapAdjust.x
+    dy += TransActor.snapAdjust.y
     var localDx = (dx * dragCos + dy * dragSin) / dragScaleX
     var localDy = (-dx * dragSin + dy * dragCos) / dragScaleY
     if (dragFlipX) localDx = -localDx
@@ -545,7 +550,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
     val parent = getParent
     if (parent != null) {
       parent.getChildren.asScala.foreach {
-        case other: TransFrameActor if other ne this =>
+        case other: TransActor if other ne this =>
           siblingBBoxes += other.computeCanvasBBox()
         case _ =>
       }
@@ -565,32 +570,32 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
   private def computeCanvasBBox(): Array[Float] = {
     val w = getWidth
     val h = getHeight
-    localToParent(0f, 0f, TransFrameActor.tmp1)
-    localToParent(w, 0f, TransFrameActor.tmp2)
-    var l = Math.min(TransFrameActor.tmp1.x, TransFrameActor.tmp2.x)
-    var r = Math.max(TransFrameActor.tmp1.x, TransFrameActor.tmp2.x)
-    var b = Math.min(TransFrameActor.tmp1.y, TransFrameActor.tmp2.y)
-    var t = Math.max(TransFrameActor.tmp1.y, TransFrameActor.tmp2.y)
-    localToParent(0f, h, TransFrameActor.tmp3)
-    l = Math.min(l, TransFrameActor.tmp3.x)
-    r = Math.max(r, TransFrameActor.tmp3.x)
-    b = Math.min(b, TransFrameActor.tmp3.y)
-    t = Math.max(t, TransFrameActor.tmp3.y)
-    localToParent(w, h, TransFrameActor.tmp2)
-    l = Math.min(l, TransFrameActor.tmp2.x)
-    r = Math.max(r, TransFrameActor.tmp2.x)
-    b = Math.min(b, TransFrameActor.tmp2.y)
-    t = Math.max(t, TransFrameActor.tmp2.y)
+    localToParent(0f, 0f, TransActor.tmp1)
+    localToParent(w, 0f, TransActor.tmp2)
+    var l = Math.min(TransActor.tmp1.x, TransActor.tmp2.x)
+    var r = Math.max(TransActor.tmp1.x, TransActor.tmp2.x)
+    var b = Math.min(TransActor.tmp1.y, TransActor.tmp2.y)
+    var t = Math.max(TransActor.tmp1.y, TransActor.tmp2.y)
+    localToParent(0f, h, TransActor.tmp3)
+    l = Math.min(l, TransActor.tmp3.x)
+    r = Math.max(r, TransActor.tmp3.x)
+    b = Math.min(b, TransActor.tmp3.y)
+    t = Math.max(t, TransActor.tmp3.y)
+    localToParent(w, h, TransActor.tmp2)
+    l = Math.min(l, TransActor.tmp2.x)
+    r = Math.max(r, TransActor.tmp2.x)
+    b = Math.min(b, TransActor.tmp2.y)
+    t = Math.max(t, TransActor.tmp2.y)
     Array(l, r, b, t, (l + r) * 0.5f, (b + t) * 0.5f)
   }
 
   private def computeSnapAdjustment(dx: Float, dy: Float): Unit = {
-    TransFrameActor.snapAdjust.set(0f, 0f)
+    TransActor.snapAdjust.set(0f, 0f)
     snapLineX = Float.NaN
     snapLineY = Float.NaN
     if (myStartBBox == null || siblingBBoxes == null) return
     val p = getParent
-    val threshold = if (p != null) TransFrameActor.SNAP_THRESHOLD_SCREEN / p.getScaleX else TransFrameActor.SNAP_THRESHOLD_SCREEN
+    val threshold = if (p != null) TransActor.SNAP_THRESHOLD_SCREEN / p.getScaleX else TransActor.SNAP_THRESHOLD_SCREEN
 
     val pl = myStartBBox(0) + dx
     val pr = myStartBBox(1) + dx
@@ -671,11 +676,11 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
     }
 
     if (bestDistX < threshold) {
-      TransFrameActor.snapAdjust.x = bestSnapX
+      TransActor.snapAdjust.x = bestSnapX
       snapLineX = bestLineX
     }
     if (bestDistY < threshold) {
-      TransFrameActor.snapAdjust.y = bestSnapY
+      TransActor.snapAdjust.y = bestSnapY
       snapLineY = bestLineY
     }
   }
@@ -697,16 +702,16 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
   }
 
   private class Gizmo {
-    private[TransFrameActor] var hoveredHandle: Gizmo.Handle = uninitialized
+    private[TransActor] var hoveredHandle: Gizmo.Handle = uninitialized
 
-    private[TransFrameActor] def hitHandle(stageX: Float, stageY: Float): Gizmo.Handle = {
+    private[TransActor] def hitHandle(stageX: Float, stageY: Float): Gizmo.Handle = {
       val w = getWidth
       val h = getHeight
       if (w <= 0 || h <= 0) return null
       val hw = w / 2f
       val hh = h / 2f
 
-      val localCoords = TransFrameActor.tmp1
+      val localCoords = TransActor.tmp1
       localCoords.set(stageX, stageY)
       stageToLocalCoordinates(localCoords)
       val lx = localCoords.x
@@ -728,8 +733,8 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
         i += 1
       }
 
-      val anchor = localToStageCoordinates(TransFrameActor.tmp2.set(hw, h))
-      val refUp = localToStageCoordinates(TransFrameActor.tmp3.set(hw, h + 1f))
+      val anchor = localToStageCoordinates(TransActor.tmp2.set(hw, h))
+      val refUp = localToStageCoordinates(TransActor.tmp3.set(hw, h + 1f))
       var dirX = refUp.x - anchor.x
       var dirY = refUp.y - anchor.y
       var dirLen = Math.sqrt((dirX * dirX + dirY * dirY).toDouble).toFloat
@@ -738,8 +743,8 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
         dirY = 1f
         dirLen = 1f
       }
-      val hx = anchor.x + dirX / dirLen * TransFrameActor.ROTATE_OFFSET_LOCAL
-      val hy = anchor.y + dirY / dirLen * TransFrameActor.ROTATE_OFFSET_LOCAL
+      val hx = anchor.x + dirX / dirLen * TransActor.ROTATE_OFFSET_LOCAL
+      val hy = anchor.y + dirY / dirLen * TransActor.ROTATE_OFFSET_LOCAL
       val dx = stageX - hx
       val dy = stageY - hy
       if (dx * dx + dy * dy <= r2) {
@@ -749,7 +754,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
       null
     }
 
-    private[TransFrameActor] def updateCursor(stageX: Float, stageY: Float): Unit = {
+    private[TransActor] def updateCursor(stageX: Float, stageY: Float): Unit = {
       if (selected) {
         val h = hitHandle(stageX, stageY)
         if (h != hoveredHandle) {
@@ -759,7 +764,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
       }
     }
 
-    private[TransFrameActor] def setCursor(handle: Gizmo.Handle): Unit = {
+    private[TransActor] def setCursor(handle: Gizmo.Handle): Unit = {
       if (Gdx.app.getType != Application.ApplicationType.Desktop) return
       if (handle == null) {
         Gdx.graphics.setSystemCursor(Cursor.SystemCursor.Arrow)
@@ -822,12 +827,12 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
           ax = 0f
           ay = h
       }
-      TransFrameActor.tmp1.set(ax, ay)
-      TransFrameActor.tmp2.set(hx, hy)
-      localToStageCoordinates(TransFrameActor.tmp1)
-      localToStageCoordinates(TransFrameActor.tmp2)
-      val dx = TransFrameActor.tmp2.x - TransFrameActor.tmp1.x
-      val dy = TransFrameActor.tmp2.y - TransFrameActor.tmp1.y
+      TransActor.tmp1.set(ax, ay)
+      TransActor.tmp2.set(hx, hy)
+      localToStageCoordinates(TransActor.tmp1)
+      localToStageCoordinates(TransActor.tmp2)
+      val dx = TransActor.tmp2.x - TransActor.tmp1.x
+      val dy = TransActor.tmp2.y - TransActor.tmp1.y
       if (handle == Gizmo.Handle.NW || handle == Gizmo.Handle.NE || handle == Gizmo.Handle.SE || handle == Gizmo.Handle.SW) {
         if (dx * dy > 0) {
           Gdx.graphics.setSystemCursor(Cursor.SystemCursor.NESWResize)
@@ -841,7 +846,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
       }
     }
 
-    private[TransFrameActor] def draw(activeHandle: Gizmo.Handle): Unit = {
+    private[TransActor] def draw(activeHandle: Gizmo.Handle): Unit = {
       val w = getWidth
       val h = getHeight
       if (w <= 0 || h <= 0) return
@@ -852,29 +857,29 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
       val handleHalf = 6f
       val rotateRadius = 5f
 
-      val bl = localToStageCoordinates(TransFrameActor.tmp1.set(0f, 0f))
-      val br = localToStageCoordinates(TransFrameActor.tmp2.set(w, 0f))
-      val tr = localToStageCoordinates(TransFrameActor.tmp3.set(w, h))
-      val tl = localToStageCoordinates(TransFrameActor.dragStagePos.set(0f, h))
+      val bl = localToStageCoordinates(TransActor.tmp1.set(0f, 0f))
+      val br = localToStageCoordinates(TransActor.tmp2.set(w, 0f))
+      val tr = localToStageCoordinates(TransActor.tmp3.set(w, h))
+      val tl = localToStageCoordinates(TransActor.dragStagePos.set(0f, h))
       sd.line(bl.x, bl.y, br.x, br.y, Colors.FRAME_OUTLINE, 2f)
       sd.line(br.x, br.y, tr.x, tr.y, Colors.FRAME_OUTLINE, 2f)
       sd.line(tr.x, tr.y, tl.x, tl.y, Colors.FRAME_OUTLINE, 2f)
       sd.line(tl.x, tl.y, bl.x, bl.y, Colors.FRAME_OUTLINE, 2f)
 
-      var a = localToStageCoordinates(TransFrameActor.tmp1.set(0f, 0f))
-      var b = localToStageCoordinates(TransFrameActor.tmp2.set(w, 0f))
+      var a = localToStageCoordinates(TransActor.tmp1.set(0f, 0f))
+      var b = localToStageCoordinates(TransActor.tmp2.set(w, 0f))
       sd.line(a.x, a.y, b.x, b.y, Colors.FRAME_OUTLINE, lineWidth)
-      a = localToStageCoordinates(TransFrameActor.tmp1.set(w, 0f))
-      b = localToStageCoordinates(TransFrameActor.tmp2.set(w, h))
+      a = localToStageCoordinates(TransActor.tmp1.set(w, 0f))
+      b = localToStageCoordinates(TransActor.tmp2.set(w, h))
       sd.line(a.x, a.y, b.x, b.y, Colors.FRAME_OUTLINE, lineWidth)
-      a = localToStageCoordinates(TransFrameActor.tmp1.set(w, h))
-      b = localToStageCoordinates(TransFrameActor.tmp2.set(0f, h))
+      a = localToStageCoordinates(TransActor.tmp1.set(w, h))
+      b = localToStageCoordinates(TransActor.tmp2.set(0f, h))
       sd.line(a.x, a.y, b.x, b.y, Colors.FRAME_OUTLINE, lineWidth)
-      a = localToStageCoordinates(TransFrameActor.tmp1.set(0f, h))
-      b = localToStageCoordinates(TransFrameActor.tmp2.set(0f, 0f))
+      a = localToStageCoordinates(TransActor.tmp1.set(0f, h))
+      b = localToStageCoordinates(TransActor.tmp2.set(0f, 0f))
       sd.line(a.x, a.y, b.x, b.y, Colors.FRAME_OUTLINE, lineWidth)
-      a = localToStageCoordinates(TransFrameActor.tmp1.set(hw, h))
-      val refUp = localToStageCoordinates(TransFrameActor.tmp2.set(hw, h + 1f))
+      a = localToStageCoordinates(TransActor.tmp1.set(hw, h))
+      val refUp = localToStageCoordinates(TransActor.tmp2.set(hw, h + 1f))
       var dirX = refUp.x - a.x
       var dirY = refUp.y - a.y
       var dirLen = Math.sqrt((dirX * dirX + dirY * dirY).toDouble).toFloat
@@ -883,8 +888,8 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
         dirY = 1f
         dirLen = 1f
       }
-      val stickX = a.x + dirX / dirLen * TransFrameActor.ROTATE_OFFSET_LOCAL
-      val stickY = a.y + dirY / dirLen * TransFrameActor.ROTATE_OFFSET_LOCAL
+      val stickX = a.x + dirX / dirLen * TransActor.ROTATE_OFFSET_LOCAL
+      val stickY = a.y + dirY / dirLen * TransActor.ROTATE_OFFSET_LOCAL
       sd.line(a.x, a.y, stickX, stickY, Colors.ACCENT, lineWidth)
       sd.filledCircle(stickX, stickY, rotateRadius, Colors.ACCENT)
 
@@ -912,7 +917,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
             case Gizmo.Handle.W => hh
             case _ => 0f
           }
-          val hp = localToStageCoordinates(TransFrameActor.tmp1.set(hx, hy))
+          val hp = localToStageCoordinates(TransActor.tmp1.set(hx, hy))
           val sx = hp.x
           val sy = hp.y
           val fill: Color = if (activeHandle == handle || hoveredHandle == handle)
@@ -938,7 +943,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
   }
 
   protected object Gizmo {
-    private[TransFrameActor] val HANDLE_HIT_RADIUS: Float = 18f
+    private[TransActor] val HANDLE_HIT_RADIUS: Float = 18f
 
     enum Handle {
       case NW, N, NE, E, SE, S, SW, W, ROTATE
@@ -946,7 +951,7 @@ class TransFrameActor(frame0: Frame & Transformable) extends Actor with Selectab
   }
 }
 
-object TransFrameActor {
+object TransActor {
   private val MIN_SCALE: Float = 0.01f
   private val MIN_SIZE: Float = 4f
   val ROTATE_OFFSET_LOCAL: Float = 70f

@@ -7,26 +7,20 @@ import com.badlogic.gdx.graphics.GL30
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Actor
-import com.lomekwi.cave.pipeline.Frame
-import com.lomekwi.cave.project.Id
-import com.lomekwi.cave.timeline.Track
-import com.lomekwi.cave.ui.editpanel.previewarea.TransFrameActor
+import com.lomekwi.cave.ui.editpanel.previewarea.TransActor
 
 import java.nio.ByteBuffer
 import scala.compiletime.uninitialized
 
-class ImgFrame(trackIndex: Int, segmentId: Id) extends Frame(trackIndex, segmentId) with Transformable with Renderable {
+class ImgProduct extends Transformable with Renderable {
   override var transform: Transform = uninitialized
   private var pixels: ByteBuffer = uninitialized
   @volatile private var pixelsDirty: Boolean = false
   var texture: Texture = uninitialized
   var unpackRowLength: Int = 0
 
-  override protected def createActor(): Actor = new TransFrameActor(this)
+  override protected def createActor(): Actor = new TransActor(this)
 
-  def this(trackIndex: Int) = {
-    this(trackIndex, Id.noId())
-  }
   override def baseWidth: Float = {
     texture.getWidth.toFloat
   }
@@ -61,14 +55,6 @@ class ImgFrame(trackIndex: Int, segmentId: Id) extends Frame(trackIndex, segment
         )
         Gdx.gl.glPixelStorei(GL30.GL_UNPACK_ROW_LENGTH, 0)
       }
-    }
-  }
-  override def close(): Unit = {
-    super.close()
-    if (actor != null && actor.getParent == null) {
-      Gdx.app.postRunnable(() => close())
-    } else {
-      texture.dispose()
     }
   }
 

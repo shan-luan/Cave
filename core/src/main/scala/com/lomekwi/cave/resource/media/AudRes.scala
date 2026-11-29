@@ -4,7 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.lomekwi.cave.app.App
-import com.lomekwi.cave.pipeline.audio.AudFrame
+import com.lomekwi.cave.pipeline.audio.AudProduct
 import com.lomekwi.cave.resource.decoder.AudDecRes
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.timeline.Timespan
@@ -102,7 +102,7 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
         if (!dec.initialized) {
           dec.start()
         }
-        val frame = new AudFrame(44100, -1)
+        val product = new AudProduct(44100)
         val peaks = new Array[Float](W)
         val frameLen = dec.lengthPerFrame
         var t = Timespan.Zero
@@ -110,8 +110,8 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
         var continueLoop = true
         while (col < W && continueLoop) {
           val colEnd = duration * (col + 1).toLong / W
-          dec.get(t, frame)
-          val samples = frame.samples
+          dec.get(t, product)
+          val samples = product.samples
           if (samples == null) {
             continueLoop = false
           } else {
@@ -223,7 +223,7 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
         if (!dec.initialized) {
           dec.start()
         }
-        val frame = new AudFrame(44100, -1)
+        val product = new AudProduct(44100)
         val slots = new Array[Int](BATCH_SIZE)
 
         var running = true
@@ -249,8 +249,8 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
             for (i <- 0 until count) {
               try {
                 val t = bucketDuration * slots(i).toLong
-                dec.get(t, frame)
-                val samples = frame.samples
+                dec.get(t, product)
+                val samples = product.samples
                 if (samples != null) {
                   var max = 0f
                   for (s <- samples) {

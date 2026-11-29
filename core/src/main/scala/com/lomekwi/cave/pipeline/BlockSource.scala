@@ -7,10 +7,10 @@ import com.lomekwi.cave.ui.editpanel.tlarea.{TlBlockSegmentActor, TlSegmentActor
  * 阻挡片段的源。
  */
 @SerialVersionUID(1L)
-class BlockSource extends Source[Frame] {
+class BlockSource extends Source[AnyRef] {
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): Frame = {
-    new GapFrame(track.index)
+  override protected def produce(time: Timespan, track: Track, segment: Segment): AnyRef = {
+    null
   }
 
   override def getLengthPerExportFrame: Timespan = Timespan.Zero

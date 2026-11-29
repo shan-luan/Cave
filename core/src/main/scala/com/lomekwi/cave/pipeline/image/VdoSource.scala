@@ -14,9 +14,10 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 import java.util.concurrent.CountDownLatch
 
 @SerialVersionUID(1L)
-class VdoSource(var vdoRes: VdoRes) extends Source[ImgFrame] {
+class VdoSource(var vdoRes: VdoRes) extends Source[ImgProduct] {
   @transient private lazy val texture: Texture = new Texture(vdoRes.width, vdoRes.height, Pixmap.Format.RGBA8888)
   @volatile @transient private var initialized: Boolean = false
+  private var lastTrackIndex: Int = -1
 
   private val widthOut: Node.OutPort[Double] = new Node.OutPort[Double](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = vdoRes.width.toDouble
@@ -36,16 +37,17 @@ class VdoSource(var vdoRes: VdoRes) extends Source[ImgFrame] {
     vdoRes.sync(segment, time)
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): ImgFrame = {
-    if (frame != null && frame.trackIndex != track.index) {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): ImgProduct = {
+    if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
+    lastTrackIndex = track.index
     val cd = new CountDownLatch(1)
     if (!initialized) {
       Gdx.app.postRunnable(() => {
-        frame = new ImgFrame(track.index, segment.id)
-        frame.texture = texture
-        frame.transform = new Transform(0, 0, 0)
+        product = new ImgProduct()
+        product.texture = texture
+        product.transform = new Transform(0, 0, 0)
         initialized = true
         cd.countDown()
       })
@@ -58,14 +60,14 @@ class VdoSource(var vdoRes: VdoRes) extends Source[ImgFrame] {
       }
     }
     try {
-      vdoRes.get(segment, time, frame)
+      vdoRes.get(segment, time, product)
     } catch {
       case e: Exception =>
         throw new RuntimeException(e)
     }
-    frame.transform.reset(0, 0)
-    frame.opacity = 1f
-    frame
+    product.transform.reset(0, 0)
+    product.opacity = 1f
+    product
   }
 
   override def getLengthPerExportFrame: Timespan = {
@@ -89,11 +91,11 @@ class VdoSource(var vdoRes: VdoRes) extends Source[ImgFrame] {
   }
 
   override def canCreateTransitionWith(source: Source[?]): Boolean = {
-    classOf[ImgFrame].isAssignableFrom(source.getType)
+    classOf[ImgProduct].isAssignableFrom(source.getType)
   }
 
-  override def createTransition(source: Source[?]): TransitionSource[ImgFrame, BiRenderFrame] = {
-    new CrossfadeSource(this, source.asInstanceOf[Source[ImgFrame]])
+  override def createTransition(source: Source[?]): TransitionSource[ImgProduct, BiRenderProduct] = {
+    new CrossfadeSource(this, source.asInstanceOf[Source[ImgProduct]])
   }
 
   override def onDuplicate(original: Source[?]): Unit = {

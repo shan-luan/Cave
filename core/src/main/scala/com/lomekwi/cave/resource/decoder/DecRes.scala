@@ -1,7 +1,6 @@
 package com.lomekwi.cave.resource.decoder
 
 import com.badlogic.gdx.Gdx
-import com.lomekwi.cave.pipeline.Frame
 import com.lomekwi.cave.resource.Resource
 import com.lomekwi.cave.resource.media.MedRes
 import com.lomekwi.cave.timeline.Timespan
@@ -13,7 +12,7 @@ import org.bytedeco.javacv.FFmpegFrameGrabber
 /**
  * @tparam F 产生的帧类型
  */
-abstract class DecRes[F <: Frame] protected (protected val segment: MedRes) extends Resource {
+abstract class DecRes[F] protected (protected val segment: MedRes) extends Resource {
   protected final lazy val grabber: FFmpegFrameGrabber = new FFmpegFrameGrabber(segment.path)
   @volatile var initialized: Boolean = false
 
@@ -55,9 +54,9 @@ abstract class DecRes[F <: Frame] protected (protected val segment: MedRes) exte
   /**
    * 解码指定时间的数据并更新到提供的帧对象中。
    * @param time  局部时间
-   * @param frame 要更新的帧对象
+   * @param product 要更新的帧对象
    */
-  def get(time: Timespan, frame: F): Unit
+  def get(time: Timespan, product: F): Unit
 
   def seek(time: Timespan): Unit
   protected def toValidTime(time: Timespan): Timespan = {

@@ -1,6 +1,6 @@
 package com.lomekwi.cave.resource.media
 
-import com.lomekwi.cave.pipeline.audio.AudFrame
+import com.lomekwi.cave.pipeline.audio.AudProduct
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.timeline.Timespan
 
@@ -11,7 +11,7 @@ class DecoderPoolTest extends munit.FunSuite {
     override protected def generateMetadata(metadataDecRes: DecRes[?]): Unit = {}
   }
 
-  private class FakeDecRes(segment: MedRes) extends DecRes[AudFrame](segment) {
+  private class FakeDecRes(segment: MedRes) extends DecRes[AudProduct](segment) {
     var closed = false
     var position: Timespan = Timespan.Zero
     override def start(): Unit = initialized = true
@@ -19,7 +19,7 @@ class DecoderPoolTest extends munit.FunSuite {
     override protected def configure(): Unit = {}
     override def grab() = null
     override def sync(time: Timespan): Unit = position = time
-    override def get(time: Timespan, frame: AudFrame): Unit = position = time
+    override def get(time: Timespan, frame: AudProduct): Unit = position = time
     override def seek(time: Timespan): Unit = position = time
     override def codecName: String = "fake"
     override def codec: Int = 0

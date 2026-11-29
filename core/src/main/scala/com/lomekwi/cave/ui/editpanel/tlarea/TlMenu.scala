@@ -7,7 +7,7 @@ import com.kotcrab.vis.ui.widget.MenuItem
 import com.kotcrab.vis.ui.widget.PopupMenu
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.copy.PasteTemplate
-import com.lomekwi.cave.pipeline.text.{TextFrame, TextSource}
+import com.lomekwi.cave.pipeline.text.{TextProduct, TextSource}
 import com.lomekwi.cave.timeline.{Boundless, Content, Instant, Interval, Segment, Timespan}
 import com.lomekwi.cave.timeline.~+
 import com.lomekwi.cave.ui.listeners.ChangeListenerX

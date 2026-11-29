@@ -1,6 +1,6 @@
 package com.lomekwi.cave.timeline
 
-import com.lomekwi.cave.pipeline.{Filter, FilterChain, Frame, Node, NodeGraph, Source, TransitionSource}
+import com.lomekwi.cave.pipeline.{Filter, FilterChain, Node, NodeGraph, Source, TransitionSource}
 import com.lomekwi.cave.project.{IdSource, TestIds, TestProject}
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 
@@ -21,17 +21,17 @@ class TransitionSourceTest extends GdxTestBase {
   }
 
   /** 帧上带产出时间。 */
-  class TimedFrame(trackIndex: Int, val producedAt: Timespan) extends Frame(trackIndex)
+  class TimedProduct(val producedAt: Timespan)
 
-  private class ProbeSource(duration: Long, nullAt: Timespan => Boolean) extends Source[TimedFrame] {
+  private class ProbeSource(duration: Long, nullAt: Timespan => Boolean) extends Source[TimedProduct] {
     var lastSync: Timespan = Timespan.MinValue
 
     override def sync(time: Timespan, track: Track, segment: Segment): Unit = {
       lastSync = time
     }
 
-    override protected def produce(time: Timespan, track: Track, segment: Segment): TimedFrame = {
-      if (nullAt(time)) null else new TimedFrame(track.index, time)
+    override protected def produce(time: Timespan, track: Track, segment: Segment): TimedProduct = {
+      if (nullAt(time)) null else new TimedProduct(time)
     }
 
     override def getLengthPerExportFrame: Timespan = Timespan(1)
@@ -54,43 +54,43 @@ class TransitionSourceTest extends GdxTestBase {
 
     override def createTransition(other: Content)(using ids: IdSource): Transition = {
       new Transition(ids.nextId(), new ProbeTransitionSource(
-        this.source.asInstanceOf[Source[TimedFrame]],
-        other.source.asInstanceOf[Source[TimedFrame]])) {}
+        this.source.asInstanceOf[Source[TimedProduct]],
+        other.source.asInstanceOf[Source[TimedProduct]])) {}
     }
   }
 
-  private class ProbeTransitionSource(from: Source[? <: TimedFrame], to: Source[? <: TimedFrame])
-    extends TransitionSource[TimedFrame, TimedFrame](from, to) {
+  private class ProbeTransitionSource(from: Source[? <: TimedProduct], to: Source[? <: TimedProduct])
+    extends TransitionSource[TimedProduct, TimedProduct](from, to) {
 
-    var lastFrom: TimedFrame = null
-    var lastTo: TimedFrame = null
+    var lastFrom: TimedProduct = null
+    var lastTo: TimedProduct = null
     var lastProgress: Float = -1f
 
-    override def mix(fromFrame: TimedFrame, toFrame: TimedFrame, progress: Float): TimedFrame = {
-      lastFrom = fromFrame
-      lastTo = toFrame
+    override def mix(trackIndex: Int, fromProduct: TimedProduct, toProduct: TimedProduct, progress: Float): TimedProduct = {
+      lastFrom = fromProduct
+      lastTo = toProduct
       lastProgress = progress
-      new TimedFrame((if (fromFrame != null) fromFrame else toFrame).trackIndex, Timespan.MinValue)
+      new TimedProduct(Timespan.MinValue)
     }
 
     override def displayName: String = "probe-transition"
   }
 
   /** 透传滤镜。 */
-  private class CountingFilter extends Filter[Frame] {
+  private class CountingFilter extends Filter[AnyRef] {
     var count: Int = 0
-    var lastFrame: Frame = null
+    var lastProduct: AnyRef = null
 
     override val filterIn: FilterIn = new FilterIn("输入")
 
     override val otherInPorts: Vector[Node.InPort[?]] = Vector.empty
 
     override val filterOut: FilterOut = new FilterOut("输出") {
-      override def getData(context: FilterChain | NodeGraph): Frame = {
-        val frame = filterIn.getData(context)
+      override def getData(context: FilterChain | NodeGraph): AnyRef = {
+        val product = filterIn.getData(context)
         count += 1
-        lastFrame = frame
-        frame
+        lastProduct = product
+        product
       }
     }
 
@@ -147,7 +147,7 @@ class TransitionSourceTest extends GdxTestBase {
     timeline.getTrackOrCreate(0).frameAt(transition, at(600))
 
     assertEquals(filter.count, 1)
-    assert((filter.lastFrame) eq (source.lastFrom))
+    assert((filter.lastProduct) eq (source.lastFrom))
   }
 
   test("翻转转场恢复两侧并反转进度") {

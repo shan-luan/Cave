@@ -6,7 +6,7 @@ import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
 @SerialVersionUID(1L)
-class GainNode extends Filter[AudFrame] {
+class GainNode extends Filter[AudProduct] {
   private final val gain: Node.InPort[Double] = new Node.InPort[Double](("音量".in(Zh) | "Volume".in(En)).str(), 1.0, classOf[Double])
 
   override val filterIn: FilterIn = new FilterIn(("输入".in(Zh) | "Input".in(En)).str())
@@ -14,18 +14,18 @@ class GainNode extends Filter[AudFrame] {
   override val otherInPorts: Vector[Node.InPort[?]] = Vector(gain)
 
   override val filterOut: FilterOut = new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
-    override def getData(context: FilterChain | NodeGraph): AudFrame = {
-      val frame: AudFrame = filterIn.getData(context)
-      if (frame != null) {
+    override def getData(context: FilterChain | NodeGraph): AudProduct = {
+      val product: AudProduct = filterIn.getData(context)
+      if (product != null) {
         val gainValue = gain.getData(context).toFloat
-        val samples = frame.samples
+        val samples = product.samples
         var i = 0
         while (i < samples.length) {
           samples(i) *= gainValue
           i += 1
         }
       }
-      frame
+      product
     }
   }
 

@@ -10,28 +10,29 @@ import scala.reflect.ClassTag
 /**
  * 转场源。由前后两段内容的源组合而成.
  *
- * @tparam I 两侧内容源产出的帧型
- * @tparam O 转场自身产出的帧型
+ * @tparam I 两侧内容源产出的产品类型
+ * @tparam O 转场自身产出的产品类型
  */
 @SerialVersionUID(1L)
-abstract class TransitionSource[I <: Frame, O <: Frame](val from: Source[? <: I], val to: Source[? <: I])
+abstract class TransitionSource[I, O](val from: Source[? <: I], val to: Source[? <: I])
   (using ClassTag[O]) extends Source[O] {
 
   final override def canCreateTransitionWith(source: Source[?]): Boolean = false
 
-  final override def createTransition(source: Source[?]): TransitionSource[? <: Frame, ? <: Frame] = {
+  final override def createTransition(source: Source[?]): TransitionSource[?, ?] = {
     throw new UnsupportedOperationException(("转场不能嵌套".in(Zh) | "Transitions cannot be nested".in(En)).str())
   }
 
   /**
-   * 合成转场区间内的一帧。
+   * 合成转场区间内的一个产品。
    *
-   * @param fromFrame 转场起点一侧内容的帧
-   * @param toFrame   转场终点一侧内容的帧
-   * @param progress  转场进度，[0, 1)
-   * @return 合成后的帧。
+   * @param trackIndex 转场所在轨道
+   * @param fromProduct  转场起点一侧内容的产品
+   * @param toProduct    转场终点一侧内容的产品
+   * @param progress   转场进度，[0, 1)
+   * @return 合成后的产品。
    */
-  protected def mix(fromFrame: I|Null, toFrame: I|Null, progress: Float): O
+  protected def mix(trackIndex: Int, fromProduct: I|Null, toProduct: I|Null, progress: Float): O
 
   /**
    * [[from]] 与 [[to]] 各自对应的内容片段（原始配对），以及方向标志。
@@ -52,7 +53,7 @@ abstract class TransitionSource[I <: Frame, O <: Frame](val from: Source[? <: I]
     if (a == null && b == null) null.asInstanceOf[O]
     else {
       val progress = time.value.toFloat / track.interval(segment).len.value
-      if (flipped) mix(b, a, 1f - progress) else mix(a, b, progress)
+      if (flipped) mix(track.index, b, a, 1f - progress) else mix(track.index, a, b, progress)
     }
   }
 

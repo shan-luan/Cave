@@ -8,12 +8,12 @@ import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 
 //TODO:WIP
 @SerialVersionUID(1L)
-class NumSource extends Source[NumFrame] {
-  override protected def produce(time: Timespan, track: Track, segment: Segment): NumFrame = {
-    if (frame == null || frame.trackIndex != track.index) {
-      frame = new NumFrame(track.index, segment.id)
+class NumSource extends Source[NumProduct] {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): NumProduct = {
+    if (product == null) {
+      product = new NumProduct()
     }
-    frame
+    product
   }
 
   override def getLengthPerExportFrame: Timespan = {

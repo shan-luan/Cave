@@ -9,7 +9,7 @@ import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
 @SerialVersionUID(1L)
-class AudSource(var audRes: AudRes) extends Source[AudFrame] {
+class AudSource(var audRes: AudRes) extends Source[AudProduct] {
   private val durationOut: Node.OutPort[Double] = new Node.OutPort[Double](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = getDuration.value.toDouble
   }
@@ -20,15 +20,14 @@ class AudSource(var audRes: AudRes) extends Source[AudFrame] {
     audRes.sync(segment, time)
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): AudFrame = {
-    // 轨道按索引唯一，帧携带的轨道只要索引相同就仍然对应当前的轨道线程，可以接着用
-    if (frame == null || frame.trackIndex != track.index) {
-      frame = new AudFrame(AppAudioOut.SAMPLE_RATE, track.index, segment.id)
+  override protected def produce(time: Timespan, track: Track, segment: Segment): AudProduct = {
+    if (product == null) {
+      product = new AudProduct(AppAudioOut.SAMPLE_RATE)
     }
 
     try {
-      audRes.get(segment, time, frame)
-      if (frame.samples == null) null else frame
+      audRes.get(segment, time, product)
+      if (product.samples == null) null else product
     } catch {
       case e: Exception =>
         throw new RuntimeException(e)
@@ -56,11 +55,11 @@ class AudSource(var audRes: AudRes) extends Source[AudFrame] {
   }
 
   override def canCreateTransitionWith(source: Source[?]): Boolean = {
-    classOf[AudFrame].isAssignableFrom(source.getType)
+    classOf[AudProduct].isAssignableFrom(source.getType)
   }
 
-  override def createTransition(source: Source[?]): TransitionSource[AudFrame, AudFrame] = {
-    new AudCrossfadeSource(this, source.asInstanceOf[Source[AudFrame]])
+  override def createTransition(source: Source[?]): TransitionSource[AudProduct, AudProduct] = {
+    new AudCrossfadeSource(this, source.asInstanceOf[Source[AudProduct]])
   }
 
   override def onDuplicate(original: Source[?]): Unit = {

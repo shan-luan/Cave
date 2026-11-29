@@ -11,17 +11,16 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
  * 声音叠化转场。
  */
 @SerialVersionUID(1L)
-class AudCrossfadeSource(from: Source[? <: AudFrame], to: Source[? <: AudFrame])
-  extends TransitionSource[AudFrame, AudFrame](from, to) {
+class AudCrossfadeSource(from: Source[? <: AudProduct], to: Source[? <: AudProduct])
+  extends TransitionSource[AudProduct, AudProduct](from, to) {
 
-  override def mix(fromFrame: AudFrame, toFrame: AudFrame, progress: Float): AudFrame = {
-    if (fromFrame == null) return toFrame
-    if (toFrame == null) return fromFrame
+  override def mix(trackIndex: Int, fromProduct: AudProduct, toProduct: AudProduct, progress: Float): AudProduct = {
+    if (fromProduct == null) return toProduct
+    if (toProduct == null) return fromProduct
 
-    val trackIndex = fromFrame.trackIndex
     val result =
-      if (frame == null || frame.trackIndex != trackIndex) new AudFrame(AppAudioOut.SAMPLE_RATE, trackIndex)
-      else frame
+      if (product == null) new AudProduct(AppAudioOut.SAMPLE_RATE)
+      else product
     val samples =
       if (result.samples == null) {
         val s = new Array[Float](AudDecRes.FRAME_SIZE)
@@ -31,14 +30,14 @@ class AudCrossfadeSource(from: Source[? <: AudFrame], to: Source[? <: AudFrame])
 
     val fromGain = math.cos(progress * math.Pi / 2).toFloat
     val toGain = math.sin(progress * math.Pi / 2).toFloat
-    val a = fromFrame.samples
-    val b = toFrame.samples
+    val a = fromProduct.samples
+    val b = toProduct.samples
     var i = 0
     while (i < samples.length) {
       samples(i) = a(i) * fromGain + b(i) * toGain
       i += 1
     }
-    frame = result
+    product = result
     result
   }
 

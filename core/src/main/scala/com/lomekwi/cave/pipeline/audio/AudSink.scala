@@ -9,20 +9,20 @@ import java.util
 import java.util.concurrent.{Future, LinkedBlockingQueue, TimeUnit}
 import scala.compiletime.uninitialized
 
-class AudioFrameSink(private val session: ProjectSession) {
-  @volatile private var afm: AudioFrameSink.AudioFrameMixer = new AudioFrameSink.AudioFrameMixer(session)
+class AudSink(private val session: ProjectSession) {
+  @volatile private var afm: AudSink.AudMixer = new AudSink.AudMixer(session)
   private var currentFuture: Future[?] = uninitialized
 
   @Subscribe
-  def sink(frame: AudFrame): Unit = {
-    session.worker(frame.trackIndex).sinkPhaser.register()
-    afm.submit(frame)
+  def sink(product: AudProduct): Unit = {
+    session.worker(session.producedAt.get(product).trackIndex).sinkPhaser.register()
+    afm.submit(product)
   }
 
   @Subscribe
   def onProjectFronted(event: ProjectFrontedEvent): Unit = {
     stopMixer()
-    afm = new AudioFrameSink.AudioFrameMixer(session)
+    afm = new AudSink.AudMixer(session)
     currentFuture = App.workerExecutor.submit(afm)
   }
 
@@ -46,9 +46,9 @@ class AudioFrameSink(private val session: ProjectSession) {
   }
 }
 
-object AudioFrameSink {
-  private[audio] class AudioFrameMixer(private val session: ProjectSession) extends Runnable {
-    private final val frames: LinkedBlockingQueue[AudFrame] = new LinkedBlockingQueue[AudFrame]()
+object AudSink {
+  private[audio] class AudMixer(private val session: ProjectSession) extends Runnable {
+    private final val products: LinkedBlockingQueue[AudProduct] = new LinkedBlockingQueue[AudProduct]()
     private final val output: Array[Float] = new Array[Float](AudDecRes.FRAME_SIZE)
     @volatile private var stopped: Boolean = false
 
@@ -59,9 +59,9 @@ object AudioFrameSink {
     override def run(): Unit = {
       while (!stopped) {
         util.Arrays.fill(output, 0f)
-        var f: AudFrame = null
+        var f: AudProduct = null
         try {
-          f = frames.poll(AudioFrameMixer.POLL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+          f = products.poll(AudMixer.POLL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
         } catch {
           case _: InterruptedException =>
             return
@@ -74,11 +74,11 @@ object AudioFrameSink {
               output(j) += sample
               j += 1
             }
-            session.worker(f.trackIndex).sinkPhaser.arriveAndDeregister()
+            session.worker(session.producedAt.get(f).trackIndex).sinkPhaser.arriveAndDeregister()
             if (stopped || Thread.currentThread().isInterrupted) {
               continueLoop = false
             } else {
-              f = frames.poll()
+              f = products.poll()
               continueLoop = f != null
             }
           }
@@ -99,12 +99,12 @@ object AudioFrameSink {
       }
     }
 
-    def submit(f: AudFrame): Unit = {
-      frames.add(f)
+    def submit(f: AudProduct): Unit = {
+      products.add(f)
     }
   }
 
-  private object AudioFrameMixer {
+  private object AudMixer {
     private val POLL_TIMEOUT_MILLIS = 20L
   }
 }

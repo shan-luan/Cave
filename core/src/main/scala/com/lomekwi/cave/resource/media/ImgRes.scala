@@ -5,8 +5,7 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.GL30
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
-import com.lomekwi.cave.pipeline.Frame
-import com.lomekwi.cave.pipeline.image.ImgFrame
+import com.lomekwi.cave.pipeline.image.ImgProduct
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.resource.decoder.ImgDecRes
 import com.lomekwi.cave.timeline.Timespan
@@ -37,7 +36,7 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     val idr = metadataDecRes.asInstanceOf[ImgDecRes]
     width = idr.getWidth
     height = idr.getHeight
-    val tmp = new ImgFrame(-1)
+    val tmp = new ImgProduct()
     try {
       idr.get(Timespan.Zero, tmp)
       cachedPixels = idr.cachedPixels
@@ -51,18 +50,18 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
 
   final val frameLength: Timespan = Timespan.SECOND / 30
 
-  override def get(consumer: AnyRef, time: Timespan, frame: Frame): Unit = {
+  override def get(consumer: AnyRef, time: Timespan, result: AnyRef): Unit = {
     if (!decoded) {
       Using.resource(new ImgDecRes(this)) { dec =>
         dec.start()
-        val tmp = new ImgFrame(-1)
+        val tmp = new ImgProduct()
         dec.get(Timespan.Zero, tmp)
         cachedPixels = dec.cachedPixels
         unpackRowLength = dec.unpackRowLength
       }
       decoded = true
     }
-    val imgFrame = frame.asInstanceOf[ImgFrame]
+    val imgFrame = result.asInstanceOf[ImgProduct]
     imgFrame.setPixels(cachedPixels)
     imgFrame.unpackRowLength = unpackRowLength
   }

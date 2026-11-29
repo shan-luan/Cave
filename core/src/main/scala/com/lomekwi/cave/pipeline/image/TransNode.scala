@@ -25,17 +25,17 @@ class TransNode(dx0: Double, dy0: Double, scaleX0: Double, scaleY0: Double, dRot
 
   override val filterOut: FilterOut = new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
     override def getData(context: FilterChain | NodeGraph): Transformable = {
-      val frame: Transformable = filterIn.getData(context)
-      if (frame != null) {
-        var t: Transform = frame.transform
+      val product: Transformable = filterIn.getData(context)
+      if (product != null) {
+        var t: Transform = product.transform
         if (t == null) {
           t = new Transform()
-          frame.transform = t
+          product.transform = t
         }
         t.applyLocal(dx.getData(context).toFloat, dy.getData(context).toFloat, scaleX.getData(context).toFloat, scaleY.getData(context).toFloat,
                 dRotation.getData(context).toFloat, flipXState, flipYState)
       }
-      frame
+      product
     }
   }
 

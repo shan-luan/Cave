@@ -10,8 +10,7 @@ import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.math.Matrix4
-import com.lomekwi.cave.pipeline.Frame
-import com.lomekwi.cave.pipeline.audio.AudFrame
+import com.lomekwi.cave.pipeline.audio.AudProduct
 import com.lomekwi.cave.pipeline.image.Renderable
 import com.lomekwi.cave.project.Project
 import com.lomekwi.cave.resource.decoder.AudDecRes
@@ -29,7 +28,7 @@ import scala.compiletime.uninitialized
 
 class VideoExportTask(private val timeline: Timeline, private val project: Project, outputFile: File, width: Int, height: Int, private val fps: Double, private val bitrate: Int) extends Task {
   private var recorder: FFmpegFrameRecorder = uninitialized
-  private var frames: AtomicReferenceArray[Frame] = uninitialized
+  private var frames: AtomicReferenceArray[AnyRef] = uninitialized
   private var activeSegments: Array[Segment] = uninitialized
   private var fb: FrameBuffer = uninitialized
   private var batch: SpriteBatch = uninitialized
@@ -46,7 +45,7 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
     for (_ <- timeline) {
       i += 1
     }
-    frames = new AtomicReferenceArray[Frame](i)
+    frames = new AtomicReferenceArray[AnyRef](i)
     activeSegments = new Array[Segment](i)
   }
   fb = new FrameBuffer(Pixmap.Format.RGBA8888, width, height, true)
@@ -123,9 +122,9 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
             active(i) = segment
           }
           if (segment != null) {
-            val frame = tracks(i).frameAt(segment, audioT)
-            frame match {
-              case af: AudFrame if af.samples != null =>
+            val product = tracks(i).frameAt(segment, audioT)
+            product match {
+              case af: AudProduct if af.samples != null =>
                 val samples = af.samples
                 val len = Math.min(samples.length, mixBuf.length)
                 var si = 0
@@ -161,8 +160,8 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
     Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
     var i = frames.length() - 1
     while (i >= 0) {
-      val frame = frames.get(i)
-      frame match {
+      val product = frames.get(i)
+      product match {
         case r: Renderable =>
           r.render(batch)
         case _ =>

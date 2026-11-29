@@ -15,7 +15,7 @@ import java.util.concurrent.CountDownLatch
 import scala.compiletime.uninitialized
 
 @SerialVersionUID(1L)
-class TextSource(text: String) extends Source[TextFrame] {
+class TextSource(text: String) extends Source[TextProduct] {
   private[text] final val textIn: Node.InPort[String] = new Node.InPort[String](("文本".in(Zh) | "Text".in(En)).str(), text, classOf[String]) {}
   private[text] final val fontSizeIn: Node.InPort[Double] = new Node.InPort[Double](("字号".in(Zh) | "Font Size".in(En)).str(), 48.0, classOf[Double]) {}
   @transient private var fontRes: FontRes = uninitialized
@@ -23,6 +23,7 @@ class TextSource(text: String) extends Source[TextFrame] {
   // 已生成的字体字号，用于检测端口字号被外部修改后需要重建字体
   @transient private var generatedFontSize: Int = 0
   @volatile @transient private var initialized: Boolean = false
+  private var lastTrackIndex: Int = -1
 
   override val otherInPorts: Vector[Node.InPort[?]] = Vector(textIn, fontSizeIn)
 
@@ -69,10 +70,11 @@ class TextSource(text: String) extends Source[TextFrame] {
     initialized = false
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): TextFrame = {
-    if (frame != null && frame.trackIndex != track.index) {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): TextProduct = {
+    if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
+    lastTrackIndex = track.index
     val fontSize = getFontSize(segment)
     if (font != null && generatedFontSize != fontSize) {
       // spinner 等外部直接改了端口值，丢弃旧字体并重建帧
@@ -86,9 +88,9 @@ class TextSource(text: String) extends Source[TextFrame] {
           font = fontRes.getFont(fontSize)
           generatedFontSize = fontSize
         }
-        frame = new TextFrame(track.index, segment.id)
-        frame.setFont(font)
-        frame.transform = new Transform(0, 0, 0)
+        product = new TextProduct()
+        product.setFont(font)
+        product.transform = new Transform(0, 0, 0)
         initialized = true
         cd.countDown()
       })
@@ -100,10 +102,10 @@ class TextSource(text: String) extends Source[TextFrame] {
           return null
       }
     }
-    frame.setText(getText(segment))
-    frame.transform.reset(0, 0)
-    frame.opacity = 1f
-    frame
+    product.setText(getText(segment))
+    product.transform.reset(0, 0)
+    product.opacity = 1f
+    product
   }
 
   override def getLengthPerExportFrame: Timespan = {

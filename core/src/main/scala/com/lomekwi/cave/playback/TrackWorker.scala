@@ -2,8 +2,8 @@ package com.lomekwi.cave.playback
 
 import com.badlogic.gdx.Gdx
 import com.google.common.eventbus.Subscribe
-import com.lomekwi.cave.pipeline.{Frame, GapFrame}
-import com.lomekwi.cave.project.ProjectSession
+import com.lomekwi.cave.pipeline.GapEvent
+import com.lomekwi.cave.project.{ProducedAt, ProjectSession}
 import com.lomekwi.cave.timeline.{Gap, Instant, Segment, Timeline, Track}
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
@@ -16,7 +16,7 @@ import scala.compiletime.uninitialized
  * 轨道线程，按时间独立推进播放头。
  */
 class TrackWorker(private val session: ProjectSession, private val index: Int) extends Runnable {
-  private final val gapFrame: GapFrame = new GapFrame(index)
+  private final val gapEvent: GapEvent = new GapEvent(index)
   lazy val sinkPhaser: Phaser = new Phaser(1)
   var future: Future[?] = uninitialized
   @volatile private var workerThread: Thread = uninitialized
@@ -87,13 +87,17 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
 
   private def preview(track: Track, segment: Option[Segment], t: Instant): State = {
     Gdx.app.debug("Track" + index, ("因为播放头而尝试park...".in(Zh) | "Trying to park due to the playhead...".in(En)).str())
-    val f: Frame = segment match {
+    val f: AnyRef = segment match {
       case Some(s) =>
         track.syncAt(s, t)
-        track.frameAt(s, t)
+        val produced = track.frameAt(s, t)
+        if (produced != null) {
+          session.producedAt.put(produced, ProducedAt(index, s.id))
+        }
+        produced
       case None => null
     }
-    session.bus.post(java.util.Objects.requireNonNullElse(f, gapFrame))
+    session.bus.post(java.util.Objects.requireNonNullElse(f, gapEvent))
     val p = session.playhead
     if (p.state == PlayState.Seeking) {
       p.reportSeekDone(p.getSeekVersion, index, timeline.getTrackCount)
@@ -108,13 +112,14 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
     if (t >= end || updateNeeded || !cur.contains(segment)) {
       State.Evaluate
     } else {
-      val frame = cur.frameAt(segment, t)
+      val product = cur.frameAt(segment, t)
       if (updateNeeded) {
         State.Evaluate
-      } else if (frame == null) {
+      } else if (product == null) {
         State.PlayingSegment(segment, end)
       } else {
-        session.bus.post(frame)
+        session.producedAt.put(product, ProducedAt(index, segment.id))
+        session.bus.post(product)
         val phase = sinkPhaser.arrive()
         try {
           sinkPhaser.awaitAdvanceInterruptibly(phase)
@@ -134,7 +139,7 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
   }
 
   private def playGap(end: Instant): State = {
-    session.bus.post(gapFrame)
+    session.bus.post(gapEvent)
     val t = session.playhead.getTime
     val parkTime: Long = if (end == Instant.MaxValue) Long.MaxValue else Math.max(((end - t) * 1000).value, 1)
     Gdx.app.debug("Track" + index, ("轨道线程等待: ".in(Zh) | "Track thread waiting: ".in(En)).str() + parkTime / 1e9 + ("秒".in(Zh) | "s".in(En)).str())

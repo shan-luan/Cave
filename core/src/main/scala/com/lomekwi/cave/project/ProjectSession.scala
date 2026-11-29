@@ -4,7 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.google.common.eventbus.{EventBus, Subscribe}
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.pipeline.NodeGraphFilter
-import com.lomekwi.cave.pipeline.audio.AudioFrameSink
+import com.lomekwi.cave.pipeline.audio.AudSink
 import com.lomekwi.cave.playback.{Playhead, TrackWorker}
 import com.lomekwi.cave.resource.Resource
 import com.lomekwi.cave.timeline.{Segment, SegmentFactory, Timeline}
@@ -13,7 +13,10 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 
 import java.io.File
 import java.nio.file.Path
+import java.util.concurrent.ConcurrentHashMap
 import scala.collection.mutable
+
+final case class ProducedAt(trackIndex: Int, segmentId: Id)
 
 final class ProjectSession(initial: Project) {
   var project: Project = initial
@@ -27,10 +30,11 @@ final class ProjectSession(initial: Project) {
   var version: Long = 0L
   private var savedVersion: Long = 0L
   var savePath: Option[Path] = None
+  val producedAt: ConcurrentHashMap[AnyRef, ProducedAt] = new ConcurrentHashMap[AnyRef, ProducedAt]()
 
   private val workers: mutable.HashMap[Int, TrackWorker] = mutable.HashMap.empty
 
-  bus.register(new AudioFrameSink(this))
+  bus.register(new AudSink(this))
   bus.register(this)
   App.appEventBus.register(this)
 

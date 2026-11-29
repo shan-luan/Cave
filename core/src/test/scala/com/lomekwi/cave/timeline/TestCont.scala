@@ -1,6 +1,6 @@
 package com.lomekwi.cave.timeline
 
-import com.lomekwi.cave.pipeline.{Frame, Source, TransitionSource}
+import com.lomekwi.cave.pipeline.{Source, TransitionSource}
 import com.lomekwi.cave.project.TestIds
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 
@@ -10,13 +10,13 @@ import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 class TestCont(duration0: Long) extends Clip(TestIds.nextId(), new TestCont.TestSource(duration0))
 
 object TestCont {
-  class TestFrame(trackIndex: Int) extends Frame(trackIndex) {
+  class TestProduct {
   }
 
   /** 按给定总时长产出空帧的最小源。 */
-  private final class TestSource(duration: Long) extends Source[TestFrame] {
-    override protected def produce(time: Timespan, track: Track, segment: Segment): TestFrame = {
-      new TestFrame(track.index)
+  private final class TestSource(duration: Long) extends Source[TestProduct] {
+    override protected def produce(time: Timespan, track: Track, segment: Segment): TestProduct = {
+      new TestProduct()
     }
 
     override def getLengthPerExportFrame: Timespan = {
@@ -41,17 +41,17 @@ object TestCont {
 
     override def canCreateTransitionWith(source: Source[?]): Boolean = true
 
-    override def createTransition(source: Source[?]): TransitionSource[TestFrame, TestFrame] = {
-      new TestTransition(this, source.asInstanceOf[Source[TestFrame]])
+    override def createTransition(source: Source[?]): TransitionSource[TestProduct, TestProduct] = {
+      new TestTransition(this, source.asInstanceOf[Source[TestProduct]])
     }
   }
 
   /** 忽略两侧帧与进度的最小转场源。 */
-  private final class TestTransition(from: Source[? <: TestFrame], to: Source[? <: TestFrame])
-    extends TransitionSource[TestFrame, TestFrame](from, to) {
+  private final class TestTransition(from: Source[? <: TestProduct], to: Source[? <: TestProduct])
+    extends TransitionSource[TestProduct, TestProduct](from, to) {
 
-    override protected def mix(fromFrame: TestFrame, toFrame: TestFrame, progress: Float): TestFrame = {
-      new TestFrame((if (fromFrame != null) fromFrame else toFrame).trackIndex)
+    override protected def mix(trackIndex: Int, fromProduct: TestProduct, toProduct: TestProduct, progress: Float): TestProduct = {
+      new TestProduct()
     }
 
     override def displayName: String = {

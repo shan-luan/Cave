@@ -2,7 +2,7 @@ package com.lomekwi.cave.resource.decoder
 
 import com.lomekwi.cave.timeline.Timespan
 import org.bytedeco.ffmpeg.global.avutil.AV_SAMPLE_FMT_FLT
-import com.lomekwi.cave.pipeline.audio.AudFrame
+import com.lomekwi.cave.pipeline.audio.AudProduct
 import com.lomekwi.cave.resource.media.AudRes
 import org.bytedeco.javacv.FFmpegFrameGrabber
 import org.bytedeco.javacv.Frame
@@ -11,7 +11,7 @@ import java.nio.FloatBuffer
 import java.util
 import scala.annotation.tailrec
 
-class AudDecRes(segment: AudRes) extends DecRes[AudFrame](segment) {
+class AudDecRes(segment: AudRes) extends DecRes[AudProduct](segment) {
   import AudDecRes.*
 
   private final val sampleBuf: Array[Float] = new Array[Float](FRAME_SIZE * 8)
@@ -49,13 +49,13 @@ class AudDecRes(segment: AudRes) extends DecRes[AudFrame](segment) {
     seek(validTime)
   }
 
-  override def get(time: Timespan, frame: AudFrame): Unit = {
+  override def get(time: Timespan, product: AudProduct): Unit = {
     if (!initialized) {
       start()
     }
 
     if (!isTimeLegal(time)) {
-      frame.samples = null
+      product.samples = null
       return
     }
 
@@ -78,7 +78,7 @@ class AudDecRes(segment: AudRes) extends DecRes[AudFrame](segment) {
       while (i < 50 && !found) {
         val f = grab()
         if (f == null || f.samples == null || f.samples.length == 0) {
-          frame.samples = null
+          product.samples = null
           return
         }
         if (Timespan(f.timestamp) + lengthPerFrame >= time) {
@@ -105,7 +105,7 @@ class AudDecRes(segment: AudRes) extends DecRes[AudFrame](segment) {
       val f = grab()
       if (f == null || f.samples == null || f.samples.length == 0) {
         if (written == 0) {
-          frame.samples = null
+          product.samples = null
           return
         }
         filling = false
@@ -127,7 +127,7 @@ class AudDecRes(segment: AudRes) extends DecRes[AudFrame](segment) {
       }
     }
 
-    frame.samples = output
+    product.samples = output
   }
 
   override protected def configure(): Unit = {
