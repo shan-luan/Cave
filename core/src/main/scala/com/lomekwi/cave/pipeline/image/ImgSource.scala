@@ -14,7 +14,8 @@ import com.lomekwi.cave.ui.editpanel.tlarea.{TlImgSegmentActor, TlSegmentActor}
 import java.util.concurrent.CountDownLatch
 
 @SerialVersionUID(1L)
-class ImgSource(var imgRes: ImgRes) extends Source[ImgProduct] {
+class ImgSource(val imgRes: ImgRes) extends Source[ImgProduct] {
+  // TODO: 纹理不可变+池化
   @transient private lazy val texture: Texture = new Texture(imgRes.width, imgRes.height, Pixmap.Format.RGBA8888)
   @volatile @transient private var initialized: Boolean = false
   private var lastTrackIndex: Int = -1
@@ -94,8 +95,5 @@ class ImgSource(var imgRes: ImgRes) extends Source[ImgProduct] {
     new CrossfadeSource(this, source.asInstanceOf[Source[ImgProduct]])
   }
 
-  override def onDuplicate(original: Source[?]): Unit = {
-    val source = original.asInstanceOf[ImgSource]
-    this.imgRes = source.imgRes
-  }
+  override def copy(): ImgSource = new ImgSource(imgRes)
 }

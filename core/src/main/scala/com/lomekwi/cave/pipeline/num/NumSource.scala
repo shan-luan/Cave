@@ -35,4 +35,6 @@ class NumSource extends Source[NumProduct] {
   override def createTlSegmentActor(segment: Segment): TlSegmentActor = {
     ???
   }
+
+  override def copy(): NumSource = new NumSource
 }

@@ -9,7 +9,7 @@ import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
 @SerialVersionUID(1L)
-class AudSource(var audRes: AudRes) extends Source[AudProduct] {
+class AudSource(val audRes: AudRes) extends Source[AudProduct] {
   private val durationOut: Node.OutPort[Double] = new Node.OutPort[Double](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = getDuration.value.toDouble
   }
@@ -62,8 +62,5 @@ class AudSource(var audRes: AudRes) extends Source[AudProduct] {
     new AudCrossfadeSource(this, source.asInstanceOf[Source[AudProduct]])
   }
 
-  override def onDuplicate(original: Source[?]): Unit = {
-    val source = original.asInstanceOf[AudSource]
-    this.audRes = source.audRes
-  }
+  override def copy(): AudSource = new AudSource(audRes)
 }

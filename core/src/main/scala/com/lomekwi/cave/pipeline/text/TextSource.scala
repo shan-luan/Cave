@@ -128,8 +128,9 @@ class TextSource(text: String) extends Source[TextProduct] {
     new TlTextSegmentActor(segment)
   }
 
-  override def onDuplicate(original: Source[?]): Unit = {
-    val source = original.asInstanceOf[TextSource]
-    this.fontRes = new FontRes(source.fontRes.path)
+  override def copy(): TextSource = {
+    val copy = new TextSource(textIn.defaultData.asInstanceOf[String])
+    copy.setFontRes(new FontRes(fontRes.path))
+    copy
   }
 }

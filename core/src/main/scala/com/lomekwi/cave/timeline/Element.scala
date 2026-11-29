@@ -117,6 +117,8 @@ sealed trait Segment extends Element {
  */
 sealed trait Content extends Segment {
 
+  def copy(): Content
+
   /** 本片段能否与给定内容片段构造转场。 */
   @deprecated("能否创建转场应该改为由产生的数据类型决定")
   def canCreateTransitionWith(other: Content): Boolean = {
@@ -146,6 +148,8 @@ case class Clip(id: Id, source: Source[?], chain: FilterChain) extends Content {
   override def withFilterChain(next: FilterChain): Clip = copy(chain = next)
 
   override def withId(next: Id): Clip = copy(id = next)
+
+  override def copy(): Clip = copy(source = source.copy())
 }
 
 /**
@@ -161,6 +165,8 @@ case class Boundless(id: Id, source: Source[?], chain: FilterChain) extends Cont
   override def withFilterChain(next: FilterChain): Boundless = copy(chain = next)
 
   override def withId(next: Id): Boundless = copy(id = next)
+
+  override def copy(): Boundless = copy(source = source.copy())
 }
 
 /**

@@ -90,6 +90,5 @@ abstract class Source[T](using ClassTag[T]) extends Filter[T] with Serializable 
     throw new UnsupportedOperationException(("本源不支持构造转场: ".in(Zh) | "This source does not support creating transitions: ".in(En)).str() + displayName)
   }
 
-  // 目前没有调用点（duplicate 已移除）。
-  def onDuplicate(original: Source[?]): Unit = {}
+  def copy(): Source[T] = this
 }
