@@ -27,11 +27,12 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
   private val panZoom: PanZoomCanvas = new PanZoomCanvas(0.1f, 4f, 1000f)
   private val canvas: Group = panZoom.canvas
   private final val displayedNodes: mutable.HashSet[Node] = mutable.HashSet.empty[Node]
-  private final val spawnPositions: mutable.HashMap[Node, Vector2] = mutable.HashMap.empty[Node, Vector2]
   private var cascade: Int = 0
   private final val nodeMenu: PopupMenu = new PopupMenu()
   private final val spawnPos: Vector2 = new Vector2()
-  private var dirty: Boolean = false
+  private final val graphInPos: Vector2 = new Vector2()
+  private var graphInPosValid: Boolean = false
+  private var syncedGraph: NodeGraph = null
 
   setFillParent(true)
   add(panZoom).grow()
@@ -66,6 +67,10 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
     update(graph.setDefault(port, value))
   }
 
+  def setPosition(node: Node, pos: Vector2): Unit = {
+    update(graph.setPosition(node, pos))
+  }
+
   def currentGraph: NodeGraph = currentNgf.innerNodes
 
   private def graph: NodeGraph = currentNgf.innerNodes
@@ -89,18 +94,9 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
 
   override def act(delta: Float): Unit = {
     super.act(delta)
-    if (dirty || !isUpToDate) {
+    if (graph ne syncedGraph) {
       syncNodeActors()
-      dirty = false
     }
-  }
-
-  private def markDirty(): Unit = {
-    dirty = true
-  }
-
-  private def isUpToDate: Boolean = {
-    displayedNodes.size == graph.size && displayedNodes.forall(node => graph.contains(node))
   }
 
   private def syncNodeActors(): Unit = {
@@ -112,7 +108,18 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
     for (actor <- canvas.getChildren.asScala.toSeq) {
       actor match {
         case nodeActor: NodeActor if toRemove.contains(nodeActor.node) =>
+          nodeActor.node match {
+            case _: GraphInNode =>
+              graphInPos.set(nodeActor.getX, nodeActor.getY)
+              graphInPosValid = true
+            case _ =>
+          }
           nodeActor.remove()
+        case nodeActor: NodeActor =>
+          val saved: Vector2 = graph.positionOf(nodeActor.node)
+          if (saved != null && (nodeActor.getX != saved.x || nodeActor.getY != saved.y)) {
+            nodeActor.setPosition(saved.x, saved.y)
+          }
         case _ =>
       }
     }
@@ -120,13 +127,18 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
     for (node <- toAdd) {
       val actor = new NodeActor(node)
       actor.pack()
-      val spawn: Vector2 = spawnPositions.remove(node).orNull
-      if (spawn != null) {
-        actor.setPosition(spawn.x, spawn.y)
+      val saved: Vector2 = graph.positionOf(node)
+      if (saved != null) {
+        actor.setPosition(saved.x, saved.y)
       } else {
         node match {
           case _: GraphInNode =>
-            actor.setPosition(0f, 0f)
+            if (graphInPosValid) {
+              actor.setPosition(graphInPos.x, graphInPos.y)
+              graphInPosValid = false
+            } else {
+              actor.setPosition(0f, 0f)
+            }
           case _: Sink =>
             actor.setPosition(NodeEditorView.SINK_OFFSET_X, 0f)
           case _ =>
@@ -141,6 +153,7 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
 
     displayedNodes --= toRemove
     displayedNodes ++= toAdd
+    syncedGraph = graph
   }
 
   private def setupListener(): Unit = {
@@ -190,9 +203,7 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
 
   private def addNode(node: Node)(using ids: IdSource): Unit = {
     if (!graph.contains(node)) {
-      update(graph.add(node))
-      spawnPositions.put(node, new Vector2(spawnPos))
-      markDirty()
+      update(graph.add(node).setPosition(node, spawnPos))
     }
   }
 

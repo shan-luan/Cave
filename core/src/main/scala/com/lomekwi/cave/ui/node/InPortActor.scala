@@ -23,7 +23,6 @@ class InPortActor(port0: Node.InPort[?], editor: PortEditor & Actor) extends Con
       null
     } else {
       val up: Node.OutPort[?] = view.prev(port)
-      view.unlink(port)
       if (up == null) null else findPortActor(up)
     }
   }
@@ -40,7 +39,7 @@ class InPortActor(port0: Node.InPort[?], editor: PortEditor & Actor) extends Con
   /** 连接状态改变后编辑控件淡出或淡入。 */
   override def act(delta: Float): Unit = {
     super.act(delta)
-    val now: Boolean = isLinkedNow
+    val now: Boolean = isLinkedNow && !detached
     if (now != linked) {
       linked = now
       syncControl(animate = true)

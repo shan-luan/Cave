@@ -53,6 +53,8 @@ class NodeActor(node0: Node) extends Card(node0.name) {
   // 按下时鼠标在卡片本地坐标系中的位置，拖拽目标是鼠标回到这个偏移
   private var grabX: Float = 0f
   private var grabY: Float = 0f
+  private var startX: Float = 0f
+  private var startY: Float = 0f
 
   private final val dragListener: DragListener = new DragListener {
     setButton(Input.Buttons.LEFT)
@@ -64,12 +66,23 @@ class NodeActor(node0: Node) extends Card(node0.name) {
       } else {
         grabX = x
         grabY = y
+        startX = getX
+        startY = getY
         true
       }
     }
 
     override def drag(event: InputEvent, x: Float, y: Float, pointer: Int): Unit = {
       applyDrag(x, y)
+    }
+
+    override def dragStop(event: InputEvent, x: Float, y: Float, pointer: Int): Unit = {
+      if (getX != startX || getY != startY) {
+        val view: NodeEditorView = nodeEditorView
+        if (view != null) {
+          view.setPosition(node, new Vector2(getX, getY))
+        }
+      }
     }
   }
   addListener(dragListener)

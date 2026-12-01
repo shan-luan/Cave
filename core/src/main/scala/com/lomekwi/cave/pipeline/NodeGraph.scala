@@ -1,9 +1,10 @@
 package com.lomekwi.cave.pipeline
 
+import com.badlogic.gdx.math.Vector2
 import com.lomekwi.cave.project.{Id, IdSource}
 
-@SerialVersionUID(1L)
-final case class NodeGraph(nodes: Map[Id, Node], edges: Map[(Id, Int), (Id, Int)], defaults: Map[(Id, Int), Any]) extends Iterable[Node] {
+@SerialVersionUID(2L)
+final case class NodeGraph(nodes: Map[Id, Node], edges: Map[(Id, Int), (Id, Int)], defaults: Map[(Id, Int), Any], positions: Map[Id, Vector2] = Map.empty) extends Iterable[Node] {
   @transient @volatile private var indexCache: NodeGraph.Index = null
 
   private def index: NodeGraph.Index = {
@@ -32,7 +33,8 @@ final case class NodeGraph(nodes: Map[Id, Node], edges: Map[(Id, Int), (Id, Int)
       copy(
         nodes = nodes.removed(id),
         edges = edges.filter { case ((inId, _), (outId, _)) => inId != id && outId != id },
-        defaults = defaults.filter { case ((nodeId, _), _) => nodeId != id })
+        defaults = defaults.filter { case ((nodeId, _), _) => nodeId != id },
+        positions = positions.removed(id))
     }
   }
 
@@ -64,6 +66,17 @@ final case class NodeGraph(nodes: Map[Id, Node], edges: Map[(Id, Int), (Id, Int)
 
   def setDefault(id: Id, portIndex: Int, value: Any): NodeGraph = {
     copy(defaults = defaults.updated((id, portIndex), value))
+  }
+
+  def positionOf(node: Node): Vector2 = positions.get(idOf(node)).orNull
+
+  def setPosition(node: Node, pos: Vector2): NodeGraph = {
+    val id = idOf(node)
+    if (id == Id.noId()) {
+      this
+    } else {
+      copy(positions = positions.updated(id, new Vector2(pos)))
+    }
   }
 
   def link(in: Node.InPort[?], out: Node.OutPort[?]): NodeGraph = {

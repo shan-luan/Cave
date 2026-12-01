@@ -20,7 +20,7 @@ trait PortActor extends Actor with PortHolder {
   private final val cursor: Vector2 = new Vector2()
   private final val dragPos: Vector2 = new Vector2()
   private var dragging: Boolean = false
-  private var detached: Boolean = false
+  private[node] var detached: Boolean = false
   private var pendingPeer: PortActor = uninitialized
 
   /**
@@ -94,22 +94,30 @@ trait PortActor extends Actor with PortHolder {
   protected def drawPendingLink(drawer: ShapeDrawer): Unit = {
     if (detached) {
       if (pendingPeer == null) {
-        drawCurve(drawer, getAnchor(anchorTmp), cursor, Colors.ACCENT_LIGHT)
+        val dir: Float = dirOf(port)
+        drawCurve(drawer, getAnchor(anchorTmp), dir, cursor, -dir, Colors.ACCENT_LIGHT)
       } else {
-        drawCurve(drawer, peerAnchor(pendingPeer, anchorTmp), cursor, Colors.ACCENT_LIGHT)
+        val dir: Float = dirOf(pendingPeer.port)
+        drawCurve(drawer, peerAnchor(pendingPeer, anchorTmp), dir, cursor, -dir, Colors.ACCENT_LIGHT)
       }
     }
   }
 
   /**
-   * 开始拖拽连线时摘下端口上已有的连接，返回该连接另一端的圆点。
+   * 开始拖拽连线时返回端口上已有连接另一端的圆点，连接本身保留到松手再改图。
    */
   protected def detachForDrag(): PortActor = null
 
   /** 绘制从自身圆点到另一个端口圆点的连线。 */
   protected def drawLink(drawer: ShapeDrawer, peer: PortActor): Unit = {
     getAnchor(anchorTmp)
-    drawCurve(drawer, anchorTmp, peerAnchor(peer, peerTmp), Colors.ACCENT)
+    drawCurve(drawer, anchorTmp, dirOf(port), peerAnchor(peer, peerTmp), dirOf(peer.port), Colors.ACCENT)
+  }
+
+  /** 出口向右引出，入口向左引出。 */
+  private def dirOf(p: Node.Port): Float = p match {
+    case _: Node.OutPort[?] => 1f
+    case _: Node.InPort[?] => -1f
   }
 
   /** 另一个端口圆点的 anchor，折算到当前绘制坐标系。 */
@@ -119,11 +127,11 @@ trait PortActor extends Actor with PortHolder {
     toDrawingFrame(out)
   }
 
-  /** 绘制从 start 到 end 的三次贝塞尔曲线，两端沿水平方向引出。 */
-  private def drawCurve(drawer: ShapeDrawer, start: Vector2, end: Vector2, color: Color): Unit = {
+  /** 绘制从 start 到 end 的三次贝塞尔曲线，两端沿各自方向水平引出。 */
+  private def drawCurve(drawer: ShapeDrawer, start: Vector2, startDir: Float, end: Vector2, endDir: Float, color: Color): Unit = {
     val ctrl: Float = Math.max(PortActor.MIN_CTRL_OFFSET, Math.abs(end.x - start.x) * 0.5f)
-    val ctrlStartX: Float = start.x + ctrl
-    val ctrlEndX: Float = end.x - ctrl
+    val ctrlStartX: Float = start.x + ctrl * startDir
+    val ctrlEndX: Float = end.x + ctrl * endDir
     var prevX: Float = start.x
     var prevY: Float = start.y
     var i: Int = 1
@@ -210,9 +218,21 @@ trait PortActor extends Actor with PortHolder {
     if (stage != null && view != null) {
       val target: PortActor = portActorAt(stage.hit(stageX, stageY, true))
       if (target != null) {
-        (port, target.port) match {
-          case (in: Node.InPort[?], out: Node.OutPort[?]) => view.link(in, out)
-          case (out: Node.OutPort[?], in: Node.InPort[?]) => view.link(in, out)
+        (port, target.port, pendingPeer) match {
+          case (in: Node.InPort[?], out: Node.OutPort[?], _) => view.link(in, out)
+          case (out: Node.OutPort[?], in: Node.InPort[?], _) => view.link(in, out)
+          case (in1: Node.InPort[?], in2: Node.InPort[?], peer: PortActor) if target ne this =>
+            peer.port match {
+              case out: Node.OutPort[?] =>
+                view.link(in2, out)
+                view.unlink(in1)
+              case _ =>
+            }
+          case _ =>
+        }
+      } else {
+        port match {
+          case in: Node.InPort[?] if pendingPeer != null => view.unlink(in)
           case _ =>
         }
       }
