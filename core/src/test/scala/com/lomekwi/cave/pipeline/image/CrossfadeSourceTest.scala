@@ -4,12 +4,12 @@ class CrossfadeSourceTest extends munit.FunSuite {
 
   test("在完全可见的 from 侧上淡入") {
     val source = new CrossfadeSource(null, null)
-    val a = new ImgProduct()
-    val b = new ImgProduct()
+    val a = new Img()
+    val b = new Img()
 
     val result = source.mix(0, a, b, 0.25f)
 
-    assert(result.isInstanceOf[BiRenderProduct])
+    assert(result.isInstanceOf[BiRender])
     assert((a) eq (result.a))
     assert((b) eq (result.b))
     assertEqualsFloat(a.opacity, 1f, 1e-6f)
@@ -18,7 +18,7 @@ class CrossfadeSourceTest extends munit.FunSuite {
 
   test("from 侧缺失时 mix 仍可用") {
     val source = new CrossfadeSource(null, null)
-    val b = new ImgProduct()
+    val b = new Img()
 
     val result = source.mix(0, null, b, 0.5f)
 
@@ -29,7 +29,7 @@ class CrossfadeSourceTest extends munit.FunSuite {
 
   test("to 侧缺失时 mix 仍可用") {
     val source = new CrossfadeSource(null, null)
-    val a = new ImgProduct()
+    val a = new Img()
 
     val result = source.mix(3, a, null, 0.5f)
 
@@ -40,12 +40,12 @@ class CrossfadeSourceTest extends munit.FunSuite {
 
   test("mix 复用缓存帧") {
     val source = new CrossfadeSource(null, null)
-    val a1 = new ImgProduct()
-    val b1 = new ImgProduct()
+    val a1 = new Img()
+    val b1 = new Img()
     val first = source.mix(0, a1, b1, 0.25f)
 
-    val a2 = new ImgProduct()
-    val b2 = new ImgProduct()
+    val a2 = new Img()
+    val b2 = new Img()
     val second = source.mix(0, a2, b2, 0.75f)
 
     assert((first) eq (second))
@@ -56,8 +56,8 @@ class CrossfadeSourceTest extends munit.FunSuite {
 
   test("每次产出时 mix 重置自身透明度") {
     val source = new CrossfadeSource(null, null)
-    val a = new ImgProduct()
-    val b = new ImgProduct()
+    val a = new Img()
+    val b = new Img()
 
     val first = source.mix(0, a, b, 0.25f)
     first.opacity = 0.3f

@@ -40,9 +40,9 @@ class TrackDragTest extends GdxTestBase {
   /** 无界测试片段。 */
   private class TestUnbounded extends Boundless(TestIds.nextId(), new UnbSource)
 
-  private class UnbSource extends Source[TestCont.TestProduct] {
-    override protected def produce(time: Timespan, track: Track, segment: Segment): TestCont.TestProduct = {
-      new TestCont.TestProduct()
+  private class UnbSource extends Source[TestCont.Test] {
+    override protected def produce(time: Timespan, track: Track, segment: Segment): TestCont.Test = {
+      new TestCont.Test()
     }
 
     override def getLengthPerExportFrame: Timespan = {

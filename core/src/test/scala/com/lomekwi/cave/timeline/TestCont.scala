@@ -10,13 +10,13 @@ import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 class TestCont(duration0: Long) extends Clip(TestIds.nextId(), new TestCont.TestSource(duration0))
 
 object TestCont {
-  class TestProduct extends Product {
+  class Test extends Product {
   }
 
   /** 按给定总时长产出空帧的最小源。 */
-  private final class TestSource(duration: Long) extends Source[TestProduct] {
-    override protected def produce(time: Timespan, track: Track, segment: Segment): TestProduct = {
-      new TestProduct()
+  private final class TestSource(duration: Long) extends Source[Test] {
+    override protected def produce(time: Timespan, track: Track, segment: Segment): Test = {
+      new Test()
     }
 
     override def getLengthPerExportFrame: Timespan = {
@@ -43,17 +43,17 @@ object TestCont {
 
     override def canCreateTransitionWith(source: Source[?]): Boolean = true
 
-    override def createTransition(source: Source[?]): TransitionSource[TestProduct, TestProduct] = {
-      new TestTransition(this, source.asInstanceOf[Source[TestProduct]])
+    override def createTransition(source: Source[?]): TransitionSource[Test, Test] = {
+      new TestTransition(this, source.asInstanceOf[Source[Test]])
     }
   }
 
   /** 忽略两侧帧与进度的最小转场源。 */
-  private final class TestTransition(from: Source[? <: TestProduct], to: Source[? <: TestProduct])
-    extends TransitionSource[TestProduct, TestProduct](from, to) {
+  private final class TestTransition(from: Source[? <: Test], to: Source[? <: Test])
+    extends TransitionSource[Test, Test](from, to) {
 
-    override protected def mix(trackIndex: Int, fromProduct: TestProduct, toProduct: TestProduct, progress: Float): TestProduct = {
-      new TestProduct()
+    override protected def mix(trackIndex: Int, fromProduct: Test, toProduct: Test, progress: Float): Test = {
+      new Test()
     }
 
     override def displayName: String = {

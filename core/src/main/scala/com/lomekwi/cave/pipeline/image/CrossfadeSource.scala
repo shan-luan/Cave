@@ -9,13 +9,13 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
  * 叠化转场。
  */
 @SerialVersionUID(1L)
-class CrossfadeSource(from: Source[? <: ImgProduct], to: Source[? <: ImgProduct])
-  extends TransitionSource[ImgProduct, BiRenderProduct](from, to) {
+class CrossfadeSource(from: Source[? <: Img], to: Source[? <: Img])
+  extends TransitionSource[Img, BiRender](from, to) {
 
-  override def mix(trackIndex: Int, fromProduct: ImgProduct, toProduct: ImgProduct, progress: Float): BiRenderProduct = {
+  override def mix(trackIndex: Int, fromProduct: Img, toProduct: Img, progress: Float): BiRender = {
     if (toProduct != null) toProduct.opacity *= progress
     val result =
-      if (product == null) new BiRenderProduct(fromProduct, toProduct)
+      if (product == null) new BiRender(fromProduct, toProduct)
       else product
     result.a = fromProduct
     result.b = toProduct

@@ -16,7 +16,7 @@ import com.lomekwi.cave.ui.editpanel.previewarea.TransActor
 import scala.compiletime.uninitialized
 import scala.jdk.CollectionConverters.*
 
-class TextProduct extends Product with Transformable {
+class Text extends Product with Transformable {
   @volatile private var text: String = uninitialized
   @volatile private var font: BitmapFont = uninitialized
   private final val layout: GlyphLayout = new GlyphLayout()

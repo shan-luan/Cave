@@ -15,7 +15,7 @@ import java.util.concurrent.CountDownLatch
 import scala.compiletime.uninitialized
 
 @SerialVersionUID(1L)
-class TextSource(text: String) extends Source[TextProduct] {
+class TextSource(text: String) extends Source[Text] {
   private[text] final val textIn: Node.InPort[String] = new Node.InPort[String](("文本".in(Zh) | "Text".in(En)).str(), text, classOf[String]) {}
   private[text] final val fontSizeIn: Node.InPort[Double] = new Node.InPort[Double](("字号".in(Zh) | "Font Size".in(En)).str(), 48.0, classOf[Double]) {}
   @transient private var fontRes: FontRes = uninitialized
@@ -70,7 +70,7 @@ class TextSource(text: String) extends Source[TextProduct] {
     initialized = false
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): TextProduct = {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): Text = {
     if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
@@ -88,7 +88,7 @@ class TextSource(text: String) extends Source[TextProduct] {
           font = fontRes.getFont(fontSize)
           generatedFontSize = fontSize
         }
-        product = new TextProduct()
+        product = new Text()
         product.setFont(font)
         product.transform = new Transform(0, 0, 0)
         initialized = true

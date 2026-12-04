@@ -21,17 +21,17 @@ class TransitionSourceTest extends GdxTestBase {
   }
 
   /** 帧上带产出时间。 */
-  class TimedProduct(val producedAt: Timespan) extends Product
+  class Timed(val producedAt: Timespan) extends Product
 
-  private class ProbeSource(duration: Long, nullAt: Timespan => Boolean) extends Source[TimedProduct] {
+  private class ProbeSource(duration: Long, nullAt: Timespan => Boolean) extends Source[Timed] {
     var lastSync: Timespan = Timespan.MinValue
 
     override def sync(time: Timespan, track: Track, segment: Segment): Unit = {
       lastSync = time
     }
 
-    override protected def produce(time: Timespan, track: Track, segment: Segment): TimedProduct = {
-      if (nullAt(time)) null else new TimedProduct(time)
+    override protected def produce(time: Timespan, track: Track, segment: Segment): Timed = {
+      if (nullAt(time)) null else new Timed(time)
     }
 
     override def getLengthPerExportFrame: Timespan = Timespan(1)
@@ -54,23 +54,23 @@ class TransitionSourceTest extends GdxTestBase {
 
     override def createTransition(other: Content)(using ids: IdSource): Transition = {
       new Transition(ids.nextId(), new ProbeTransitionSource(
-        this.source.asInstanceOf[Source[TimedProduct]],
-        other.source.asInstanceOf[Source[TimedProduct]])) {}
+        this.source.asInstanceOf[Source[Timed]],
+        other.source.asInstanceOf[Source[Timed]])) {}
     }
   }
 
-  private class ProbeTransitionSource(from: Source[? <: TimedProduct], to: Source[? <: TimedProduct])
-    extends TransitionSource[TimedProduct, TimedProduct](from, to) {
+  private class ProbeTransitionSource(from: Source[? <: Timed], to: Source[? <: Timed])
+    extends TransitionSource[Timed, Timed](from, to) {
 
-    var lastFrom: TimedProduct = null
-    var lastTo: TimedProduct = null
+    var lastFrom: Timed = null
+    var lastTo: Timed = null
     var lastProgress: Float = -1f
 
-    override def mix(trackIndex: Int, fromProduct: TimedProduct, toProduct: TimedProduct, progress: Float): TimedProduct = {
+    override def mix(trackIndex: Int, fromProduct: Timed, toProduct: Timed, progress: Float): Timed = {
       lastFrom = fromProduct
       lastTo = toProduct
       lastProgress = progress
-      new TimedProduct(Timespan.MinValue)
+      new Timed(Timespan.MinValue)
     }
 
     override def displayName: String = "probe-transition"

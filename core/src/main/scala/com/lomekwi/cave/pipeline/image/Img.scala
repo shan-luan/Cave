@@ -13,7 +13,7 @@ import com.lomekwi.cave.ui.editpanel.previewarea.TransActor
 import java.nio.ByteBuffer
 import scala.compiletime.uninitialized
 
-class ImgProduct extends Product with Transformable with Renderable {
+class Img extends Product with Transformable with Renderable {
   override var transform: Transform = uninitialized
   private var pixels: ByteBuffer = uninitialized
   @volatile private var pixelsDirty: Boolean = false

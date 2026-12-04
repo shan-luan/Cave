@@ -10,10 +10,10 @@ import java.util.regex.{Pattern, PatternSyntaxException}
 import scala.compiletime.uninitialized
 
 /**
- * 对 [[TextProduct]] 的文本执行正则替换的滤镜。
+ * 对 [[Text]] 的文本执行正则替换的滤镜。
  */
 @SerialVersionUID(1L)
-class TextFilter extends Filter[TextProduct] {
+class TextFilter extends Filter[Text] {
   private[text] final val regexIn: Node.InPort[String] = new Node.InPort[String](("正则".in(Zh) | "Regex".in(En)).str(), "", classOf[String])
   private[text] final val replaceIn: Node.InPort[String] = new Node.InPort[String](("替换".in(Zh) | "Replace".in(En)).str(), "", classOf[String])
 
@@ -25,8 +25,8 @@ class TextFilter extends Filter[TextProduct] {
   override val otherInPorts: Vector[Node.InPort[?]] = Vector(regexIn, replaceIn)
 
   override val filterOut: FilterOut = new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
-    override def getData(context: FilterChain | NodeGraph): TextProduct = {
-      val product: TextProduct = filterIn.getData(context)
+    override def getData(context: FilterChain | NodeGraph): Text = {
+      val product: Text = filterIn.getData(context)
       if (product != null) {
         val text = product.getText
         val regex = regexIn.getData(context)

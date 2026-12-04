@@ -3,10 +3,10 @@ package com.lomekwi.cave.ui.editpanel.previewarea
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
-import com.lomekwi.cave.pipeline.image.BiRenderProduct
+import com.lomekwi.cave.pipeline.image.BiRender
 
 /** 转场帧的预览壳。 */
-class BiRenderActor(product: BiRenderProduct) extends Actor {
+class BiRenderActor(product: BiRender) extends Actor {
 
   setTouchable(Touchable.disabled)
 

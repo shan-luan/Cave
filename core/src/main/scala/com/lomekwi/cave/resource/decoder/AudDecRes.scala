@@ -2,7 +2,7 @@ package com.lomekwi.cave.resource.decoder
 
 import com.lomekwi.cave.timeline.Timespan
 import org.bytedeco.ffmpeg.global.avutil.AV_SAMPLE_FMT_FLT
-import com.lomekwi.cave.pipeline.audio.AudProduct
+import com.lomekwi.cave.pipeline.audio.Aud
 import com.lomekwi.cave.resource.media.AudRes
 import org.bytedeco.javacv.FFmpegFrameGrabber
 import org.bytedeco.javacv.Frame
@@ -11,7 +11,7 @@ import java.nio.FloatBuffer
 import java.util
 import scala.annotation.tailrec
 
-class AudDecRes(segment: AudRes) extends DecRes[AudProduct](segment) {
+class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
   import AudDecRes.*
 
   private final val sampleBuf: Array[Float] = new Array[Float](FRAME_SIZE * 8)
@@ -49,7 +49,7 @@ class AudDecRes(segment: AudRes) extends DecRes[AudProduct](segment) {
     seek(validTime)
   }
 
-  override def get(time: Timespan, product: AudProduct): Unit = {
+  override def get(time: Timespan, product: Aud): Unit = {
     if (!initialized) {
       start()
     }

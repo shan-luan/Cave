@@ -6,7 +6,7 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 
 
 import com.badlogic.gdx.Gdx
-import com.lomekwi.cave.pipeline.image.ImgProduct
+import com.lomekwi.cave.pipeline.image.Img
 import com.lomekwi.cave.resource.media.VdoRes
 import org.bytedeco.ffmpeg.global.avutil
 import org.bytedeco.javacv.Frame
@@ -14,7 +14,7 @@ import org.bytedeco.javacv.Frame
 import java.nio.ByteBuffer
 import scala.compiletime.uninitialized
 
-class VdoDecRes(segment: VdoRes) extends DecRes[ImgProduct](segment) {
+class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
   private var bufferedPixels: ByteBuffer = uninitialized
   private var unpackRowLength: Int = 0
 
@@ -101,7 +101,7 @@ class VdoDecRes(segment: VdoRes) extends DecRes[ImgProduct](segment) {
    * @param time  目标时间
    * @param product 要更新的帧对象
    */
-  override def get(time: Timespan, product: ImgProduct): Unit = {
+  override def get(time: Timespan, product: Img): Unit = {
     if (!initialized) {
       start()
     }

@@ -4,7 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.lomekwi.cave.app.App
-import com.lomekwi.cave.pipeline.audio.AudProduct
+import com.lomekwi.cave.pipeline.audio.Aud
 import com.lomekwi.cave.resource.decoder.AudDecRes
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.timeline.Timespan
@@ -102,7 +102,7 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
         if (!dec.initialized) {
           dec.start()
         }
-        val product = new AudProduct(44100)
+        val product = new Aud(44100)
         val peaks = new Array[Float](W)
         val frameLen = dec.lengthPerFrame
         var t = Timespan.Zero
@@ -223,7 +223,7 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
         if (!dec.initialized) {
           dec.start()
         }
-        val product = new AudProduct(44100)
+        val product = new Aud(44100)
         val slots = new Array[Int](BATCH_SIZE)
 
         var running = true

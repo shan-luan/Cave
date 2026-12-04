@@ -14,7 +14,7 @@ class AudSink(private val session: ProjectSession) {
   private var currentFuture: Future[?] = uninitialized
 
   @Subscribe
-  def sink(product: AudProduct): Unit = {
+  def sink(product: Aud): Unit = {
     session.worker(session.producedAt.get(product).trackIndex).sinkPhaser.register()
     afm.submit(product)
   }
@@ -48,7 +48,7 @@ class AudSink(private val session: ProjectSession) {
 
 object AudSink {
   private[audio] class AudMixer(private val session: ProjectSession) extends Runnable {
-    private final val products: LinkedBlockingQueue[AudProduct] = new LinkedBlockingQueue[AudProduct]()
+    private final val products: LinkedBlockingQueue[Aud] = new LinkedBlockingQueue[Aud]()
     private final val output: Array[Float] = new Array[Float](AudDecRes.FRAME_SIZE)
     @volatile private var stopped: Boolean = false
 
@@ -59,7 +59,7 @@ object AudSink {
     override def run(): Unit = {
       while (!stopped) {
         util.Arrays.fill(output, 0f)
-        var f: AudProduct = null
+        var f: Aud = null
         try {
           f = products.poll(AudMixer.POLL_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
         } catch {
@@ -99,7 +99,7 @@ object AudSink {
       }
     }
 
-    def submit(f: AudProduct): Unit = {
+    def submit(f: Aud): Unit = {
       products.add(f)
     }
   }

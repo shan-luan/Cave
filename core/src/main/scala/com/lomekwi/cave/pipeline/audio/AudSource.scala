@@ -9,7 +9,7 @@ import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
 @SerialVersionUID(1L)
-class AudSource(val audRes: AudRes) extends Source[AudProduct] {
+class AudSource(val audRes: AudRes) extends Source[Aud] {
   private val durationOut: Node.OutPort[Double] = new Node.OutPort[Double](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Double]) {
     override def getData(context: FilterChain | NodeGraph): Double = getDuration.value.toDouble
   }
@@ -20,9 +20,9 @@ class AudSource(val audRes: AudRes) extends Source[AudProduct] {
     audRes.sync(segment, time)
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): AudProduct = {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): Aud = {
     if (product == null) {
-      product = new AudProduct(AppAudioOut.SAMPLE_RATE)
+      product = new Aud(AppAudioOut.SAMPLE_RATE)
     }
 
     try {
@@ -55,11 +55,11 @@ class AudSource(val audRes: AudRes) extends Source[AudProduct] {
   }
 
   override def canCreateTransitionWith(source: Source[?]): Boolean = {
-    classOf[AudProduct].isAssignableFrom(source.getType)
+    classOf[Aud].isAssignableFrom(source.getType)
   }
 
-  override def createTransition(source: Source[?]): TransitionSource[AudProduct, AudProduct] = {
-    new AudCrossfadeSource(this, source.asInstanceOf[Source[AudProduct]])
+  override def createTransition(source: Source[?]): TransitionSource[Aud, Aud] = {
+    new AudCrossfadeSource(this, source.asInstanceOf[Source[Aud]])
   }
 
   override def copy(): AudSource = new AudSource(audRes)

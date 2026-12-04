@@ -11,7 +11,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.math.Matrix4
 import com.lomekwi.cave.pipeline.Product
-import com.lomekwi.cave.pipeline.audio.AudProduct
+import com.lomekwi.cave.pipeline.audio.Aud
 import com.lomekwi.cave.pipeline.image.Renderable
 import com.lomekwi.cave.project.Project
 import com.lomekwi.cave.resource.decoder.AudDecRes
@@ -125,7 +125,7 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
           if (segment != null) {
             val product = tracks(i).frameAt(segment, audioT)
             product match {
-              case af: AudProduct if af.samples != null =>
+              case af: Aud if af.samples != null =>
                 val samples = af.samples
                 val len = Math.min(samples.length, mixBuf.length)
                 var si = 0

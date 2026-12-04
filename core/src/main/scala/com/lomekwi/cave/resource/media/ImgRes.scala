@@ -6,7 +6,7 @@ import com.badlogic.gdx.graphics.GL30
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.lomekwi.cave.pipeline.Product
-import com.lomekwi.cave.pipeline.image.ImgProduct
+import com.lomekwi.cave.pipeline.image.Img
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.resource.decoder.ImgDecRes
 import com.lomekwi.cave.timeline.Timespan
@@ -37,7 +37,7 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     val idr = metadataDecRes.asInstanceOf[ImgDecRes]
     width = idr.getWidth
     height = idr.getHeight
-    val tmp = new ImgProduct()
+    val tmp = new Img()
     try {
       idr.get(Timespan.Zero, tmp)
       cachedPixels = idr.cachedPixels
@@ -55,14 +55,14 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     if (!decoded) {
       Using.resource(new ImgDecRes(this)) { dec =>
         dec.start()
-        val tmp = new ImgProduct()
+        val tmp = new Img()
         dec.get(Timespan.Zero, tmp)
         cachedPixels = dec.cachedPixels
         unpackRowLength = dec.unpackRowLength
       }
       decoded = true
     }
-    val imgProduct = product.asInstanceOf[ImgProduct]
+    val imgProduct = product.asInstanceOf[Img]
     imgProduct.setPixels(cachedPixels)
     imgProduct.unpackRowLength = unpackRowLength
   }

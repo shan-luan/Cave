@@ -14,7 +14,7 @@ import com.lomekwi.cave.ui.editpanel.tlarea.{TlImgSegmentActor, TlSegmentActor}
 import java.util.concurrent.CountDownLatch
 
 @SerialVersionUID(1L)
-class ImgSource(val imgRes: ImgRes) extends Source[ImgProduct] {
+class ImgSource(val imgRes: ImgRes) extends Source[Img] {
   // TODO: 纹理不可变+池化
   @transient private lazy val texture: Texture = new Texture(imgRes.width, imgRes.height, Pixmap.Format.RGBA8888)
   @volatile @transient private var initialized: Boolean = false
@@ -34,7 +34,7 @@ class ImgSource(val imgRes: ImgRes) extends Source[ImgProduct] {
     imgRes.sync(segment, time)
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): ImgProduct = {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): Img = {
     if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
@@ -42,7 +42,7 @@ class ImgSource(val imgRes: ImgRes) extends Source[ImgProduct] {
     val cd = new CountDownLatch(1)
     if (!initialized) {
       Gdx.app.postRunnable(() => {
-        product = new ImgProduct()
+        product = new Img()
         product.texture = texture
         product.transform = new Transform(0, 0, 0)
         initialized = true
@@ -88,11 +88,11 @@ class ImgSource(val imgRes: ImgRes) extends Source[ImgProduct] {
   }
 
   override def canCreateTransitionWith(source: Source[?]): Boolean = {
-    classOf[ImgProduct].isAssignableFrom(source.getType)
+    classOf[Img].isAssignableFrom(source.getType)
   }
 
-  override def createTransition(source: Source[?]): TransitionSource[ImgProduct, BiRenderProduct] = {
-    new CrossfadeSource(this, source.asInstanceOf[Source[ImgProduct]])
+  override def createTransition(source: Source[?]): TransitionSource[Img, BiRender] = {
+    new CrossfadeSource(this, source.asInstanceOf[Source[Img]])
   }
 
   override def copy(): ImgSource = new ImgSource(imgRes)

@@ -8,8 +8,8 @@ import com.lomekwi.cave.resource.decoder.AudDecRes
  */
 class AudCrossfadeSourceTest extends munit.FunSuite {
 
-  private def audProduct(fill: Float): AudProduct = {
-    val f = new AudProduct(AppAudioOut.SAMPLE_RATE)
+  private def audProduct(fill: Float): Aud = {
+    val f = new Aud(AppAudioOut.SAMPLE_RATE)
     f.samples = Array.fill(AudDecRes.FRAME_SIZE)(fill)
     f
   }

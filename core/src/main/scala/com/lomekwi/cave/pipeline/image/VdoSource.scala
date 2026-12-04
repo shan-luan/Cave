@@ -14,7 +14,7 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 import java.util.concurrent.CountDownLatch
 
 @SerialVersionUID(1L)
-class VdoSource(val vdoRes: VdoRes) extends Source[ImgProduct] {
+class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
   // TODO: 纹理不可变+池化
   @transient private lazy val texture: Texture = new Texture(vdoRes.width, vdoRes.height, Pixmap.Format.RGBA8888)
   @volatile @transient private var initialized: Boolean = false
@@ -38,7 +38,7 @@ class VdoSource(val vdoRes: VdoRes) extends Source[ImgProduct] {
     vdoRes.sync(segment, time)
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): ImgProduct = {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): Img = {
     if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
@@ -46,7 +46,7 @@ class VdoSource(val vdoRes: VdoRes) extends Source[ImgProduct] {
     val cd = new CountDownLatch(1)
     if (!initialized) {
       Gdx.app.postRunnable(() => {
-        product = new ImgProduct()
+        product = new Img()
         product.texture = texture
         product.transform = new Transform(0, 0, 0)
         initialized = true
@@ -92,11 +92,11 @@ class VdoSource(val vdoRes: VdoRes) extends Source[ImgProduct] {
   }
 
   override def canCreateTransitionWith(source: Source[?]): Boolean = {
-    classOf[ImgProduct].isAssignableFrom(source.getType)
+    classOf[Img].isAssignableFrom(source.getType)
   }
 
-  override def createTransition(source: Source[?]): TransitionSource[ImgProduct, BiRenderProduct] = {
-    new CrossfadeSource(this, source.asInstanceOf[Source[ImgProduct]])
+  override def createTransition(source: Source[?]): TransitionSource[Img, BiRender] = {
+    new CrossfadeSource(this, source.asInstanceOf[Source[Img]])
   }
 
   override def copy(): VdoSource = new VdoSource(vdoRes)

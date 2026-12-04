@@ -8,10 +8,10 @@ import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 
 //TODO:WIP
 @SerialVersionUID(1L)
-class NumSource extends Source[NumProduct] {
-  override protected def produce(time: Timespan, track: Track, segment: Segment): NumProduct = {
+class NumSource extends Source[Num] {
+  override protected def produce(time: Timespan, track: Track, segment: Segment): Num = {
     if (product == null) {
-      product = new NumProduct()
+      product = new Num()
     }
     product
   }

@@ -11,15 +11,15 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
  * 声音叠化转场。
  */
 @SerialVersionUID(1L)
-class AudCrossfadeSource(from: Source[? <: AudProduct], to: Source[? <: AudProduct])
-  extends TransitionSource[AudProduct, AudProduct](from, to) {
+class AudCrossfadeSource(from: Source[? <: Aud], to: Source[? <: Aud])
+  extends TransitionSource[Aud, Aud](from, to) {
 
-  override def mix(trackIndex: Int, fromProduct: AudProduct, toProduct: AudProduct, progress: Float): AudProduct = {
+  override def mix(trackIndex: Int, fromProduct: Aud, toProduct: Aud, progress: Float): Aud = {
     if (fromProduct == null) return toProduct
     if (toProduct == null) return fromProduct
 
     val result =
-      if (product == null) new AudProduct(AppAudioOut.SAMPLE_RATE)
+      if (product == null) new Aud(AppAudioOut.SAMPLE_RATE)
       else product
     val samples =
       if (result.samples == null) {
