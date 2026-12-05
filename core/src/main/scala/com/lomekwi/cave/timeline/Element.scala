@@ -149,6 +149,8 @@ case class Clip(id: Id, source: Source[? <: Product], chain: FilterChain) extend
 
   override def withId(next: Id): Clip = copy(id = next)
 
+  override def hashCode: Int = java.lang.Long.hashCode(id.value)
+
   override def copy(): Clip = copy(source = source.copy())
 }
 
@@ -166,6 +168,8 @@ case class Boundless(id: Id, source: Source[? <: Product], chain: FilterChain) e
 
   override def withId(next: Id): Boundless = copy(id = next)
 
+  override def hashCode: Int = java.lang.Long.hashCode(id.value)
+
   override def copy(): Boundless = copy(source = source.copy())
 }
 
@@ -179,6 +183,8 @@ case class Transition(id: Id, source: Source[? <: Product], chain: FilterChain) 
   override def withFilterChain(next: FilterChain): Transition = copy(chain = next)
 
   override def withId(next: Id): Transition = copy(id = next)
+
+  override def hashCode: Int = java.lang.Long.hashCode(id.value)
 }
 
 /**
