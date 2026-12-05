@@ -10,48 +10,48 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.pipeline.image.Transform
 import com.lomekwi.cave.pipeline.image.Transformable
-import com.lomekwi.cave.timeline.Track
 import com.lomekwi.cave.ui.editpanel.previewarea.TransActor
 
 import scala.compiletime.uninitialized
 import scala.jdk.CollectionConverters.*
 
-class Text extends Product with Transformable {
-  @volatile private var text: String = uninitialized
-  @volatile private var font: BitmapFont = uninitialized
+class Text(private final val text: String, private final val font: BitmapFont) extends Product with Transformable {
   private final val layout: GlyphLayout = new GlyphLayout()
   override var transform: Transform = uninitialized
   private final val tmpMatrix: Matrix4 = new Matrix4()
-  @volatile private var glyphsMissing: Boolean = false
-  @volatile private var cachedWidth: Float = 0f
-  @volatile private var cachedHeight: Float = 0f
-  @volatile private var cachedCenterY: Float = 0f
-  @volatile private var version: Int = 0
-  private var layoutVersion: Int = 0
+  private var laidOut: Boolean = false
+  private var glyphsMissing: Boolean = false
+  private var cachedWidth: Float = 0f
+  private var cachedHeight: Float = 0f
+  private var cachedCenterY: Float = 0f
 
   override protected def createActor(): Actor = new TransActor(this)
 
-  override def baseWidth: Float = cachedWidth
-  override def baseHeight: Float = cachedHeight
+  override def baseWidth: Float = {
+    ensureLayout()
+    cachedWidth
+  }
 
-  def setText(text: CharSequence): Unit = {
-    this.text = text.toString
-    version += 1
+  override def baseHeight: Float = {
+    ensureLayout()
+    cachedHeight
+  }
+
+  def setText(text: CharSequence): Text = {
+    val s = if (text == null) null else text.toString
+    if (s == this.text) this else new Text(s, font)
+  }
+
+  def setFont(font: BitmapFont): Text = {
+    if (font eq this.font) this else new Text(this.text, font)
   }
 
   def getText: String = text
 
-  def setFont(font: BitmapFont): Unit = {
-    this.font = font
-    version += 1
-  }
-
+  def getFont: BitmapFont = font
 
   override def render(batch: Batch): Unit = {
-    if (version != layoutVersion) {
-      rebuildLayout()
-      layoutVersion = version
-    }
+    ensureLayout()
     if (font != null && text != null && !glyphsMissing) {
       val t = transform
       val scaleX = if (t.flipX) -1f else 1f
@@ -78,17 +78,23 @@ class Text extends Product with Transformable {
     }
   }
 
+  private def ensureLayout(): Unit = {
+    if (!laidOut) {
+      rebuildLayout()
+      laidOut = true
+    }
+  }
+
   private def rebuildLayout(): Unit = {
-    val t = text
     val f = font
-    if (f == null || t == null || hasMissingGlyph(f, t)) {
+    if (f == null || text == null || hasMissingGlyph(f, text)) {
       glyphsMissing = true
       cachedWidth = 0
       cachedHeight = 0
       cachedCenterY = 0
     } else {
       font.setColor(WHITE)
-      layout.setText(f, t)
+      layout.setText(f, text)
       glyphsMissing = false
       cachedWidth = layout.width
 

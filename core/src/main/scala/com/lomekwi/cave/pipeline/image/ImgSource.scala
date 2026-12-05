@@ -63,8 +63,7 @@ class ImgSource(val imgRes: ImgRes) extends Source[Img] {
       case e: Exception =>
         throw new RuntimeException(e)
     }
-    product.transform.reset(0, 0)
-    product.opacity = 1f
+    product.transform = new Transform(0, 0, 0)
     product
   }
 

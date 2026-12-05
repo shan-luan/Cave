@@ -19,6 +19,7 @@ class TextFilter extends Filter[Text] {
 
   @transient private var compiled: Pattern = uninitialized
   @transient private var compiledFrom: String = uninitialized
+  @transient private var filtered: Text = uninitialized
 
   override val filterIn: FilterIn = new FilterIn(("输入".in(Zh) | "Input".in(En)).str())
 
@@ -26,7 +27,7 @@ class TextFilter extends Filter[Text] {
 
   override val filterOut: FilterOut = new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
     override def getData(context: FilterChain | NodeGraph): Text = {
-      val product: Text = filterIn.getData(context)
+      var product: Text = filterIn.getData(context)
       if (product != null) {
         val text = product.getText
         val regex = regexIn.getData(context)
@@ -34,8 +35,9 @@ class TextFilter extends Filter[Text] {
         if (text != null && regex != null && replacement != null) {
           try {
             val replaced = patternFor(regex).matcher(text).replaceAll(replacement)
+            filtered = if (filtered == null) product.setText(replaced) else filtered.setText(replaced).setFont(product.getFont)
             if (replaced != text) {
-              product.setText(replaced)
+              product = filtered
             }
           } catch {
             case e: PatternSyntaxException =>

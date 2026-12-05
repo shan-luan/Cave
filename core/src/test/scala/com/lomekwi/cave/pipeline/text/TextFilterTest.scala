@@ -76,10 +76,10 @@ object TextFilterTest {
   private final class TxtSource extends Source[Text] {
     override protected def produce(time: Duration, track: Track, segment: Segment): Text = {
       if (product == null) {
-        product = new Text()
+        product = new Text(ORIGIN, null)
       }
       // 真实源在每次产出时把帧恢复到基线，替换的语义依赖这一点
-      product.setText(ORIGIN)
+      product = product.setText(ORIGIN)
       product
     }
 

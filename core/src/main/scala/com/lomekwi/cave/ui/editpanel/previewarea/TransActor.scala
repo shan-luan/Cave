@@ -521,13 +521,13 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
   }
 
   private def computeDragContext(): Unit = {
-    val t = new Transform(0, 0, 0)
+    var t = new Transform(0, 0, 0)
     val segment = frameSegment
     if (segment != null) {
       val filters = segment.filters
       filters.takeWhile(f => !(f eq dragModifier)).foreach {
         case tf: TransNode =>
-          t.applyLocal(transValue(segment, tf.dx).toFloat, transValue(segment, tf.dy).toFloat,
+          t = t.applyLocal(transValue(segment, tf.dx).toFloat, transValue(segment, tf.dy).toFloat,
             transValue(segment, tf.scaleX).toFloat, transValue(segment, tf.scaleY).toFloat,
             transValue(segment, tf.dRotation).toFloat, tf.flipX(), tf.flipY())
         case _ =>

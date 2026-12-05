@@ -12,7 +12,7 @@ import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 class NumSource extends Source[Num] {
   override protected def produce(time: Duration, track: Track, segment: Segment): Num = {
     if (product == null) {
-      product = new Num()
+      product = new Num(0)
     }
     product
   }

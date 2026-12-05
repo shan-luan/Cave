@@ -5,7 +5,4 @@ trait Transformable extends Renderable {
   def transform_=(transform: Transform): Unit
   def baseWidth: Float
   def baseHeight: Float
-  def reset(): Unit = {
-    transform.reset(0, 0)
-  }
 }

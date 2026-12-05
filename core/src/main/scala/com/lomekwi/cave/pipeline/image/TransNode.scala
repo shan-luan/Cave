@@ -30,9 +30,8 @@ class TransNode(dx0: Double, dy0: Double, scaleX0: Double, scaleY0: Double, dRot
         var t: Transform = product.transform
         if (t == null) {
           t = new Transform()
-          product.transform = t
         }
-        t.applyLocal(dx.getData(context).toFloat, dy.getData(context).toFloat, scaleX.getData(context).toFloat, scaleY.getData(context).toFloat,
+        product.transform = t.applyLocal(dx.getData(context).toFloat, dy.getData(context).toFloat, scaleX.getData(context).toFloat, scaleY.getData(context).toFloat,
                 dRotation.getData(context).toFloat, flipXState, flipYState)
       }
       product

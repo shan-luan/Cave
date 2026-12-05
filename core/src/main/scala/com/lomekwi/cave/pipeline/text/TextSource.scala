@@ -82,16 +82,13 @@ class TextSource(text: String) extends Source[Text] {
       font = null
       initialized = false
     }
-    val cd = new CountDownLatch(1)
     if (!initialized) {
+      val cd = new CountDownLatch(1)
       Gdx.app.postRunnable(() => {
         if (font == null) {
           font = fontRes.getFont(fontSize)
           generatedFontSize = fontSize
         }
-        product = new Text()
-        product.setFont(font)
-        product.transform = new Transform(0, 0, 0)
         initialized = true
         cd.countDown()
       })
@@ -102,10 +99,11 @@ class TextSource(text: String) extends Source[Text] {
           Thread.currentThread().interrupt()
           return null
       }
+      product = null
     }
-    product.setText(getText(segment))
-    product.transform.reset(0, 0)
-    product.opacity = 1f
+    val text = getText(segment)
+    product = if (product == null) new Text(text, font) else product.setText(text).setFont(font)
+    product.transform = new Transform(0, 0, 0)
     product
   }
 

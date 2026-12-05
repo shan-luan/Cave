@@ -2,25 +2,16 @@ package com.lomekwi.cave.pipeline.image
 
 import com.badlogic.gdx.math.Matrix4
 
-class Transform(x: Float, y: Float, rotation: Float) {
-  private final val matrix: Matrix4 = new Matrix4()
-  var flipX: Boolean = false
-  var flipY: Boolean = false
+class Transform(private final val matrix: Matrix4, final val flipX: Boolean, final val flipY: Boolean) {
 
-  this.matrix.translate(x, y, 0)
-  if (rotation != 0) {
-    this.matrix.rotate(0, 0, 1, rotation)
+  def this(x: Float, y: Float, rotation: Float) = {
+    this(new Matrix4().translate(x, y, 0).rotate(0, 0, 1, rotation), false, false)
   }
 
-  def this() = {
-    this(0, 0, 0)
-  }
+  def this() = this(0, 0, 0)
 
   def applyLocal(dx: Float, dy: Float, scaleX: Float, scaleY: Float, dRotation: Float,
-                 flipX: Boolean, flipY: Boolean): Unit = {
-    if (flipX) this.flipX = !this.flipX
-    if (flipY) this.flipY = !this.flipY
-
+                 flipX: Boolean, flipY: Boolean): Transform = {
     val local = new Matrix4()
     local.translate(dx, dy, 0)
     if (dRotation != 0) {
@@ -28,14 +19,9 @@ class Transform(x: Float, y: Float, rotation: Float) {
     }
     local.scale(scaleX, scaleY, 1)
 
-    matrix.mul(local)
-  }
-
-  def reset(x: Float, y: Float): Unit = {
-    matrix.idt()
-    matrix.translate(x, y, 0)
-    flipX = false
-    flipY = false
+    new Transform(new Matrix4(matrix).mul(local),
+      if (flipX) !this.flipX else this.flipX,
+      if (flipY) !this.flipY else this.flipY)
   }
 
   def getX: Float = {
