@@ -4,7 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.google.common.eventbus.Subscribe
 import com.lomekwi.cave.pipeline.{GapEvent, Product}
 import com.lomekwi.cave.project.{ProducedAt, ProjectSession}
-import com.lomekwi.cave.timeline.{Gap, Instant, Segment, Timeline, Track}
+import com.lomekwi.cave.timeline.{Gap, TimeAt, Segment, Timeline, Track}
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
@@ -28,9 +28,9 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
 
   private enum State {
     case Evaluate
-    case Preview(track: Track, segment: Option[Segment], time: Instant)
-    case PlayingSegment(segment: Segment, end: Instant)
-    case PlayingGap(end: Instant)
+    case Preview(track: Track, segment: Option[Segment], time: TimeAt)
+    case PlayingSegment(segment: Segment, end: TimeAt)
+    case PlayingGap(end: TimeAt)
     case Stopped
   }
 
@@ -85,7 +85,7 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
     }
   }
 
-  private def preview(track: Track, segment: Option[Segment], t: Instant): State = {
+  private def preview(track: Track, segment: Option[Segment], t: TimeAt): State = {
     Gdx.app.debug("Track" + index, ("因为播放头而尝试park...".in(Zh) | "Trying to park due to the playhead...".in(En)).str())
     val f: Product = segment match {
       case Some(s) =>
@@ -106,7 +106,7 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
     State.Evaluate
   }
 
-  private def playSegment(segment: Segment, end: Instant): State = {
+  private def playSegment(segment: Segment, end: TimeAt): State = {
     val t = session.playhead.getTime
     val cur = timeline.getTrackOrCreate(index)
     if (t >= end || updateNeeded || !cur.contains(segment)) {
@@ -138,10 +138,10 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
     }
   }
 
-  private def playGap(end: Instant): State = {
+  private def playGap(end: TimeAt): State = {
     session.bus.post(gapEvent)
     val t = session.playhead.getTime
-    val parkTime: Long = if (end == Instant.MaxValue) Long.MaxValue else Math.max(((end - t) * 1000).value, 1)
+    val parkTime: Long = if (end == TimeAt.Inf) Long.MaxValue else Math.max(((end - t) * 1000).value, 1)
     Gdx.app.debug("Track" + index, ("轨道线程等待: ".in(Zh) | "Track thread waiting: ".in(En)).str() + parkTime / 1e9 + ("秒".in(Zh) | "s".in(En)).str())
     LockSupport.parkNanos(parkTime)
     State.Evaluate

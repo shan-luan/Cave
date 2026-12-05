@@ -3,29 +3,30 @@ package com.lomekwi.cave.pipeline.num
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 import com.lomekwi.cave.pipeline.Source
-import com.lomekwi.cave.timeline.{Segment, Timespan, Track}
+import com.lomekwi.cave.timeline.{Segment, Duration, Track}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 
 //TODO:WIP
 @SerialVersionUID(1L)
 class NumSource extends Source[Num] {
-  override protected def produce(time: Timespan, track: Track, segment: Segment): Num = {
+  override protected def produce(time: Duration, track: Track, segment: Segment): Num = {
     if (product == null) {
       product = new Num()
     }
     product
   }
 
-  override def getLengthPerExportFrame: Timespan = {
-    Timespan.SECOND
+  override def getLengthPerExportFrame: Duration = {
+    1.seconds
   }
 
-  override def getDuration: Timespan = {
-    Timespan.MaxValue
+  override def getDuration: Duration = {
+    Duration.Inf
   }
 
-  override def getDefaultDuration: Option[Timespan] = {
-    Some(Timespan.SECOND * 5)
+  override def getDefaultDuration: Option[Duration] = {
+    Some(1.seconds * 5)
   }
 
   override def displayName: String = {

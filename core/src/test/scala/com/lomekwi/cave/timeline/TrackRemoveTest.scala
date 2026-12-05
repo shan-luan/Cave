@@ -1,6 +1,7 @@
 package com.lomekwi.cave.timeline
 
 import com.lomekwi.cave.project.{IdSource, TestProject}
+import com.lomekwi.cave.timeline.Duration.*
 
 /**
  * 删除路径的场景测试。
@@ -19,7 +20,7 @@ class TrackRemoveTest extends GdxTestBase {
 
   private def newContent(duration: Long): Content = new TestCont(duration)
 
-  private def at(value: Long): Instant = Instant.At(Timespan(value))
+  private def at(value: Long): TimeAt = TimeAt(value.micros)
 
   extension (lo: Int)
     private def ~~(hi: Int): Interval = Interval(at(lo), at(hi))
@@ -27,7 +28,7 @@ class TrackRemoveTest extends GdxTestBase {
   extension (lo: Long)
     private def ~~(hi: Long): Interval = Interval(at(lo), at(hi))
 
-  private def place(track: Track, segment: Content, interval: Interval, origin: Instant = Instant.Zero): Unit = {
+  private def place(track: Track, segment: Content, interval: Interval, origin: TimeAt = TimeAt.Zero): Unit = {
     timeline.add(track, segment, interval, origin)
   }
 
@@ -113,7 +114,7 @@ class TrackRemoveTest extends GdxTestBase {
 
     val after = timeline.getTrackOrCreate(0)
     assert(after.isEmpty)
-    assertEquals(after.length, Instant.Zero)
+    assertEquals(after.length, TimeAt.Zero)
     assert(after.isEmpty)
   }
 
@@ -314,10 +315,10 @@ class TrackRemoveTest extends GdxTestBase {
       val a = newContent(1000)
       val b = newContent(1000)
       val rn = newContent(1000)
-      tl.add(tl.getTrackOrCreate(0), p, 800 ~~ 1100, Instant.Zero)
-      tl.add(tl.getTrackOrCreate(0), a, 1000 ~~ 1101, Instant.Zero)
-      tl.add(tl.getTrackOrCreate(0), b, 1100 ~~ 1500, Instant.Zero)
-      tl.add(tl.getTrackOrCreate(0), rn, rnLo ~~ (rnLo + 1000), Instant.Zero)
+      tl.add(tl.getTrackOrCreate(0), p, 800 ~~ 1100, TimeAt.Zero)
+      tl.add(tl.getTrackOrCreate(0), a, 1000 ~~ 1101, TimeAt.Zero)
+      tl.add(tl.getTrackOrCreate(0), b, 1100 ~~ 1500, TimeAt.Zero)
+      tl.add(tl.getTrackOrCreate(0), rn, rnLo ~~ (rnLo + 1000), TimeAt.Zero)
       val transition = tl.getTrackOrCreate(0).get(at(1100)) match {
         case t: Transition => t
         case _ => null

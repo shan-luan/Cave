@@ -7,8 +7,8 @@ import com.badlogic.gdx.graphics.g2d.Batch
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.pipeline.image.VdoSource
 import com.lomekwi.cave.resource.media.VdoRes
-import com.lomekwi.cave.timeline.{Segment, Timespan}
-import com.lomekwi.cave.timeline.Timespan.*
+import com.lomekwi.cave.timeline.{Segment, Duration}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.Colors
 import space.earlygrey.shapedrawer.ShapeDrawer
 
@@ -18,13 +18,13 @@ class TlVdoSegmentActor(segment: Segment) extends TlSegmentActor(segment) {
     val sd: ShapeDrawer = App.root.shapeDrawer
     val contentInterval = interval
     val contentOrigin = origin
-    val srcLocalStart: Timespan = contentInterval.lo - contentOrigin
-    val srcLocalEnd: Timespan = contentInterval.hi - contentOrigin
-    val srcDuration: Timespan = srcLocalEnd - srcLocalStart
+    val srcLocalStart: Duration = contentInterval.lo - contentOrigin
+    val srcLocalEnd: Duration = contentInterval.hi - contentOrigin
+    val srcDuration: Duration = srcLocalEnd - srcLocalStart
 
     sd.filledRectangle(getX, getY, getWidth, getHeight, Colors.ACCENT_LIGHT)
 
-    if (srcDuration > Timespan.Zero) {
+    if (srcDuration > 0.micros) {
       val res: VdoRes = segment.source.asInstanceOf[VdoSource].vdoRes
 
       val pxPerUs: Float = getWidth / srcDuration.value.toFloat
@@ -33,18 +33,18 @@ class TlVdoSegmentActor(segment: Segment) extends TlSegmentActor(segment) {
 
       var rawStep: Long = (thumbDisplayW / pxPerUs).toLong
       if (rawStep <= 0) rawStep = 1
-      val timeStep: Timespan = Timespan(niceScale(rawStep))
+      val timeStep: Duration = niceScale(rawStep).micros
 
-      val gridOrigin: Timespan = srcLocalStart.floorTo(timeStep)
-      val absVisibleStart: Timespan = srcLocalStart + (visibleStartX / pxPerUs).micros
-      val absVisibleEnd: Timespan = srcLocalStart + (visibleEndX / pxPerUs).micros
-      var firstT: Timespan = (absVisibleStart - gridOrigin).floorTo(timeStep) + gridOrigin
+      val gridOrigin: Duration = srcLocalStart.floorTo(timeStep)
+      val absVisibleStart: Duration = srcLocalStart + (visibleStartX / pxPerUs).micros
+      val absVisibleEnd: Duration = srcLocalStart + (visibleEndX / pxPerUs).micros
+      var firstT: Duration = (absVisibleStart - gridOrigin).floorTo(timeStep) + gridOrigin
       firstT = gridOrigin.max(firstT)
-      val lastT: Timespan = srcLocalEnd.min(absVisibleEnd)
+      val lastT: Duration = srcLocalEnd.min(absVisibleEnd)
 
       var lastRightEdge: Float = Float.NegativeInfinity
 
-      var t: Timespan = firstT
+      var t: Duration = firstT
       while (t < lastT) {
         val tex: Texture = res.getPreview(t)
         if (tex != null) {

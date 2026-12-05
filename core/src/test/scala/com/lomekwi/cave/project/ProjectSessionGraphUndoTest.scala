@@ -1,7 +1,8 @@
 package com.lomekwi.cave.project
 
 import com.lomekwi.cave.pipeline.{NodeGraphFilter, Sink}
-import com.lomekwi.cave.timeline.{Content, GdxTestBase, Instant, Interval, Segment, TestCont, Timespan}
+import com.lomekwi.cave.timeline.{Content, GdxTestBase, TimeAt, Interval, Segment, TestCont}
+import com.lomekwi.cave.timeline.Duration.*
 
 class ProjectSessionGraphUndoTest extends GdxTestBase {
   given IdSource = TestIds
@@ -13,7 +14,7 @@ class ProjectSessionGraphUndoTest extends GdxTestBase {
       val segment: Segment = new TestCont(1000).attach(ngf)
       val filterId = segment.chain.filterId(ngf)
       val track = project.timeline.getTrackOrCreate(0)
-      project.timeline.add(track, segment.asInstanceOf[Content], Interval(Instant.Zero, Instant.At(Timespan(1000))), Instant.Zero)
+      project.timeline.add(track, segment.asInstanceOf[Content], Interval(TimeAt.Zero, TimeAt(1000.micros)), TimeAt.Zero)
 
       val sink = ngf.innerNodes.collectFirst { case s: Sink => s }.get
       val next = ngf.withInnerNodes(ngf.innerNodes.setDefault(sink.in, 1.0))

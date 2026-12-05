@@ -2,8 +2,9 @@ package com.lomekwi.cave.ui.editpanel.tlarea
 
 import com.lomekwi.cave.app.selection.SegmentSet
 import com.lomekwi.cave.project.TestProject
-import com.lomekwi.cave.timeline.{Content, GdxTestBase, Instant, Interval, Segment, TestCont, TestTimeline, Timespan, Timeline, Track, Transition}
+import com.lomekwi.cave.timeline.{Content, GdxTestBase, TimeAt, Interval, Segment, TestCont, TestTimeline, Duration, Timeline, Track, Transition}
 import com.lomekwi.cave.timeline.~~
+import com.lomekwi.cave.timeline.Duration.*
 
 import org.objenesis.ObjenesisStd
 
@@ -35,16 +36,16 @@ class TimelineViewDragSimTest extends GdxTestBase {
     setField(tl, "dirty", true)
 
     view = new TimelineView.ViewState()
-    view.startTime = Instant.Zero
-    view.durationTime = Timespan(DURATION_US)
+    view.startTime = TimeAt.Zero
+    view.durationTime = DURATION_US.micros
     view.trackHeight = TRACK_H
     view.trackYShift = 0
     setField(tl, "view", view)
   }
 
-  private def at(value: Long): Instant = Instant.At(Timespan(value))
+  private def at(value: Long): TimeAt = TimeAt(value.micros)
 
-  private def span(value: Long): Timespan = Timespan(value)
+  private def span(value: Long): Duration = value.micros
 
   extension (lo: Long)
     private def ~~(hi: Long): Interval = Interval(at(lo), at(hi))
@@ -53,7 +54,7 @@ class TimelineViewDragSimTest extends GdxTestBase {
     new TestCont(duration)
   }
 
-  private def absX(time: Instant): Float = {
+  private def absX(time: TimeAt): Float = {
     view.timeToX(time, tl.getWidth)
   }
 
@@ -65,7 +66,7 @@ class TimelineViewDragSimTest extends GdxTestBase {
   }
 
   /** 在模型上放置一个片段，并按 [[TimelineView.act]] 的重建逻辑摆好 Actor。 */
-  private def place(track: Track, segment: Content, start: Instant, end: Instant, origin: Instant): TlSegmentActor = {
+  private def place(track: Track, segment: Content, start: TimeAt, end: TimeAt, origin: TimeAt): TlSegmentActor = {
     timeline.add(track, segment, Interval(start, end), origin)
     val current = timeline.findTrackOf(segment).getOrElse(track)
     val actor = segment.getTlSegmentActor

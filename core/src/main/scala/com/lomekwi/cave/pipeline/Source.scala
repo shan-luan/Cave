@@ -1,6 +1,6 @@
 package com.lomekwi.cave.pipeline
 
-import com.lomekwi.cave.timeline.{Segment, Timespan, Track}
+import com.lomekwi.cave.timeline.{Segment, Duration, Track}
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
@@ -40,7 +40,7 @@ abstract class Source[T <: Product](using ClassTag[T]) extends Filter[T] with Se
    * @param time 片段内时间
    * @param segment 宿主片段
    */
-  final def generate(time: Timespan, track: Track, segment: Segment): T = {
+  final def generate(time: Duration, track: Track, segment: Segment): T = {
     product = produce(time, track, segment)
     product
   }
@@ -50,26 +50,26 @@ abstract class Source[T <: Product](using ClassTag[T]) extends Filter[T] with Se
    * @param time 片段内时间
    * @param segment 宿主片段
    */
-  protected def produce(time: Timespan, track: Track, segment: Segment): T
+  protected def produce(time: Duration, track: Track, segment: Segment): T
 
   /**
    * 同步到指定时间
    * @param time 片段内时间
    * @param segment 宿主片段
    */
-  def sync(time: Timespan, track: Track, segment: Segment): Unit = {}
+  def sync(time: Duration, track: Track, segment: Segment): Unit = {}
 
   def prefetch(): Unit = {}
 
-  def getLengthPerExportFrame: Timespan
+  def getLengthPerExportFrame: Duration
 
   /** 源的总时长（微秒） */
-  def getDuration: Timespan
+  def getDuration: Duration
 
   /**
    * 插入时间轴时源使用的默认时长。
    */
-  def getDefaultDuration: Option[Timespan]
+  def getDefaultDuration: Option[Duration]
 
   def displayName: String
 

@@ -1,6 +1,7 @@
 package com.lomekwi.cave.timeline
 
 import com.lomekwi.cave.project.TestProject
+import com.lomekwi.cave.timeline.Duration.*
 
 import java.util.Random
 
@@ -11,7 +12,7 @@ import scala.collection.mutable
  */
 class TrackTransitionFuzzTest extends GdxTestBase {
 
-  private def at(value: Long): Instant = Instant.At(Timespan(value))
+  private def at(value: Long): TimeAt = TimeAt(value.micros)
 
   extension (lo: Long)
     private def ~~(hi: Long): Interval = Interval(at(lo), at(hi))

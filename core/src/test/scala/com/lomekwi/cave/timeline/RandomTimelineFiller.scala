@@ -1,5 +1,6 @@
 package com.lomekwi.cave.timeline
 
+import com.lomekwi.cave.timeline.Duration.*
 import java.util.Random
 
 import scala.collection.mutable
@@ -42,7 +43,7 @@ class RandomTimelineFiller(final val timeline: TestTimeline,
       if (interval == null) {
       } else {
         val segment = segmentFactory(duration)
-        timeline.add(timeline.getTrackOrCreate(trackIndex), segment, interval, Instant.At(Timespan(rnd.nextLong(span * 2))))
+        timeline.add(timeline.getTrackOrCreate(trackIndex), segment, interval, TimeAt(rnd.nextLong(span * 2).micros))
       }
       i += 1
     }
@@ -55,11 +56,11 @@ class RandomTimelineFiller(final val timeline: TestTimeline,
     var attempt = 0
     while (attempt < 30) {
       val start = rnd.nextLong(Math.max(1, span - duration))
-      val interval: Interval = Instant.At(Timespan(start)) ~~ Instant.At(Timespan(start + duration))
+      val interval: Interval = TimeAt(start.micros) ~~ TimeAt((start + duration).micros)
       if (track.isFree(interval, Set.empty)) {
         val segment = segmentFactory(duration)
         timeline.snapshot()
-        timeline.add(track, segment, interval, Instant.At(Timespan(rnd.nextLong(span))))
+        timeline.add(track, segment, interval, TimeAt(rnd.nextLong(span).micros))
         return true
       }
       attempt += 1
@@ -144,7 +145,7 @@ class RandomTimelineFiller(final val timeline: TestTimeline,
     if (minIdx + trackDelta < 0) trackDelta = 0
     val deltaTime = rnd.nextLong(span / 2) - span / 4
     timeline.snapshot()
-    timeline.moveTime(members, Timespan(deltaTime))
+    timeline.moveTime(members, deltaTime.micros)
     timeline.moveTrack(members, trackDelta)
   }
 
@@ -153,7 +154,7 @@ class RandomTimelineFiller(final val timeline: TestTimeline,
     val members = dragMembers(placed(rnd.nextInt(placed.size)))
     val delta = rnd.nextLong(maxDuration) - maxDuration / 2
     timeline.snapshot()
-    timeline.setStart(members, Timespan(delta))
+    timeline.setStart(members, delta.micros)
   }
 
   private def behindResizeOp(placed: mutable.ArrayBuffer[Segment]): Unit = {
@@ -161,7 +162,7 @@ class RandomTimelineFiller(final val timeline: TestTimeline,
     val members = dragMembers(placed(rnd.nextInt(placed.size)))
     val delta = rnd.nextLong(maxDuration) - maxDuration / 2
     timeline.snapshot()
-    timeline.setEnd(members, Timespan(delta))
+    timeline.setEnd(members, delta.micros)
   }
 
   private def splitOp(placed: mutable.ArrayBuffer[Segment]): Unit = {
@@ -169,11 +170,11 @@ class RandomTimelineFiller(final val timeline: TestTimeline,
     val segment = placed(rnd.nextInt(placed.size))
     timeline.findTrackOf(segment).foreach { track =>
       val r = track.interval(segment)
-      val lo: Instant = r.lo
-      val hi: Instant = r.hi
+      val lo: TimeAt = r.lo
+      val hi: TimeAt = r.hi
       val len = hi - lo
-      if (len > Timespan(1)) {
-        val time = lo + Timespan(1) + Timespan(rnd.nextLong((len - Timespan(1)).value))
+      if (len > 1.micros) {
+        val time = lo + 1.micros + rnd.nextLong((len - 1.micros).value).micros
         timeline.snapshot()
         timeline.split(track, time)
       }
@@ -204,7 +205,7 @@ class RandomTimelineFiller(final val timeline: TestTimeline,
     var attempt = 0
     while (attempt < 50) {
       val start = rnd.nextLong(span - duration + 1)
-      val interval: Interval = Instant.At(Timespan(start)) ~~ Instant.At(Timespan(start + duration))
+      val interval: Interval = TimeAt(start.micros) ~~ TimeAt((start + duration).micros)
       var free = true
       val it = occupied.iterator
       while (it.hasNext && free) {

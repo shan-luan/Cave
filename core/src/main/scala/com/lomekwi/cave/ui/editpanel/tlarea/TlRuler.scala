@@ -8,7 +8,8 @@ import com.badlogic.gdx.scenes.scene2d.{InputEvent, InputListener}
 import com.badlogic.gdx.scenes.scene2d.ui.Widget
 import com.kotcrab.vis.ui.VisUI
 import com.lomekwi.cave.app.App
-import com.lomekwi.cave.timeline.{Instant, Timespan}
+import com.lomekwi.cave.timeline.{TimeAt, Duration}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.util.niceScale
 
 class TlRuler(private final val timelineView: TimelineView) extends Widget {
@@ -70,7 +71,7 @@ class TlRuler(private final val timelineView: TimelineView) extends Widget {
     App.root.shapeDrawer.filledRectangle(getX, getY, getWidth, getHeight, Color.DARK_GRAY)
 
     val rawInterval = timelineView.view.durationTime * (TlRuler.PIXELS_PER_TICK / getWidth)
-    val interval = Timespan(niceScale(rawInterval.value))
+    val interval = niceScale(rawInterval.value).micros
     val start = timelineView.view.startTime.floorTo(interval)
 
     var t = start
@@ -84,9 +85,9 @@ class TlRuler(private final val timelineView: TimelineView) extends Widget {
     }
   }
 
-  private def formatTime(t: Instant, interval: Timespan): Unit = {
-    val sinceZero = t - Instant.Zero
-    var seconds: Long = sinceZero / Timespan.SECOND
+  private def formatTime(t: TimeAt, interval: Duration): Unit = {
+    val sinceZero = t - TimeAt.Zero
+    var seconds: Long = sinceZero / 1.seconds
     val minutes: Long = seconds / 60
     seconds = seconds % 60
     sb.setLength(0)
@@ -94,8 +95,8 @@ class TlRuler(private final val timelineView: TimelineView) extends Widget {
     sb.append(minutes).append(':')
     if (seconds < 10) sb.append('0')
     sb.append(seconds)
-    if (interval < Timespan.SECOND) {
-      val cs: Long = (sinceZero % Timespan.SECOND).value / 10000
+    if (interval < 1.seconds) {
+      val cs: Long = (sinceZero % 1.seconds).value / 10000
       sb.append('.')
       if (cs < 10) sb.append('0')
       sb.append(cs)

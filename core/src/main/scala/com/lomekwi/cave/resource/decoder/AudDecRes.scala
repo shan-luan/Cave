@@ -1,6 +1,7 @@
 package com.lomekwi.cave.resource.decoder
 
-import com.lomekwi.cave.timeline.Timespan
+import com.lomekwi.cave.timeline.Duration
+import com.lomekwi.cave.timeline.Duration.*
 import org.bytedeco.ffmpeg.global.avutil.AV_SAMPLE_FMT_FLT
 import com.lomekwi.cave.pipeline.audio.Aud
 import com.lomekwi.cave.resource.media.AudRes
@@ -22,12 +23,12 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
     grabber.grabSamples()
   }
 
-  override def seek(time: Timespan): Unit = {
+  override def seek(time: Duration): Unit = {
     seek(time, 0)
   }
 
   @tailrec
-  private def seek(time: Timespan, retry: Int): Unit = {
+  private def seek(time: Duration, retry: Int): Unit = {
     bufLen = 0
     try {
       grabber.setAudioTimestamp(time.value)
@@ -36,12 +37,12 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
         if (retry >= 10) {
           throw e
         }
-        seek(time + Timespan(1_000), retry + 1)
+        seek(time + 1_000.micros, retry + 1)
     }
   }
 
 
-  override def sync(time: Timespan): Unit = {
+  override def sync(time: Duration): Unit = {
     if (!initialized) {
       start()
     }
@@ -49,7 +50,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
     seek(validTime)
   }
 
-  override def get(time: Timespan, product: Aud): Unit = {
+  override def get(time: Duration, product: Aud): Unit = {
     if (!initialized) {
       start()
     }
@@ -81,7 +82,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
           product.samples = null
           return
         }
-        if (Timespan(f.timestamp) + lengthPerFrame >= time) {
+        if (f.timestamp.micros + lengthPerFrame >= time) {
           val sb = f.samples(0).asInstanceOf[FloatBuffer]
           val remaining = sb.remaining()
           if (remaining <= FRAME_SIZE) {
@@ -150,8 +151,8 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
     grabber.getAudioCodec
   }
 
-  override def lengthPerFrame: Timespan = {
-    Timespan(FRAME_SIZE / 2 * Timespan.SECOND.value / 44100)
+  override def lengthPerFrame: Duration = {
+    (FRAME_SIZE / 2 * 1.seconds.value / 44100).micros
   }
 }
 

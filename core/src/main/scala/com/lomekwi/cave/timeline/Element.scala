@@ -55,7 +55,7 @@ sealed trait Segment extends Element {
   /**
    * 获取指定时间的产品。
    */
-  final def get(time: Timespan, track: Track): Product = source.synchronized {
+  final def get(time: Duration, track: Track): Product = source.synchronized {
     val generated = source.generate(time, track, this)
     if (chain.isEmpty) generated else chain.lastFilter.filterOut.getData(chain).asInstanceOf[Product]
   }
@@ -64,7 +64,7 @@ sealed trait Segment extends Element {
    * 同步到指定时间，与 [[get]] 同锁。
    * @param time 片段内时间
    */
-  def sync(time: Timespan, track: Track): Unit = source.synchronized {
+  def sync(time: Duration, track: Track): Unit = source.synchronized {
     source.sync(time, track, this)
   }
 
@@ -83,19 +83,19 @@ sealed trait Segment extends Element {
     source.getType
   }
 
-  def getLengthPerExportFrame: Timespan = {
+  def getLengthPerExportFrame: Duration = {
     source.getLengthPerExportFrame
   }
 
   /** 片段的总时长（微秒） */
-  def getDuration: Timespan = {
+  def getDuration: Duration = {
     source.getDuration
   }
 
   /**
    * 插入时间轴时片段使用的默认时长。源未声明默认时长时在此抛 [[IllegalStateException]]。
    */
-  final def getDefaultDuration: Timespan = {
+  final def getDefaultDuration: Duration = {
     source.getDefaultDuration.getOrElse(throw new IllegalStateException(("该源没有可放置的默认时长: ".in(Zh) | "This source has no default duration to place: ".in(En)).str() + displayName))
   }
 
@@ -142,7 +142,7 @@ sealed trait Content extends Segment {
 case class Clip(id: Id, source: Source[? <: Product], chain: FilterChain) extends Content {
   def this(id: Id, source: Source[? <: Product]) = this(id, source, FilterChain.empty(source))
 
-  require(source.getDuration != Timespan.MaxValue,
+  require(source.getDuration != Duration.Inf,
     ("有界片段的源时长必须有限: ".in(Zh) | "The source duration of a bounded segment must be finite: ".in(En)).str() + source.displayName)
 
   override def withFilterChain(next: FilterChain): Clip = copy(chain = next)
@@ -159,7 +159,7 @@ case class Clip(id: Id, source: Source[? <: Product], chain: FilterChain) extend
 case class Boundless(id: Id, source: Source[? <: Product], chain: FilterChain) extends Content {
   def this(id: Id, source: Source[? <: Product]) = this(id, source, FilterChain.empty(source))
 
-  require(source.getDuration == Timespan.MaxValue,
+  require(source.getDuration == Duration.Inf,
     ("无界片段的源时长必须无界: ".in(Zh) | "The source duration of an unbounded segment must be unbounded: ".in(En)).str() + source.displayName)
 
   override def withFilterChain(next: FilterChain): Boundless = copy(chain = next)

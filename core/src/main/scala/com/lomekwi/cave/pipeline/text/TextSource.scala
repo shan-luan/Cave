@@ -8,7 +8,8 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.lomekwi.cave.pipeline.{Source, Node}
 import com.lomekwi.cave.pipeline.image.Transform
 import com.lomekwi.cave.resource.media.FontRes
-import com.lomekwi.cave.timeline.{Segment, Timespan, Track}
+import com.lomekwi.cave.timeline.{Segment, Duration, Track}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlSegmentActor, TlTextSegmentActor}
 
 import java.util.concurrent.CountDownLatch
@@ -70,7 +71,7 @@ class TextSource(text: String) extends Source[Text] {
     initialized = false
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): Text = {
+  override protected def produce(time: Duration, track: Track, segment: Segment): Text = {
     if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
@@ -108,16 +109,16 @@ class TextSource(text: String) extends Source[Text] {
     product
   }
 
-  override def getLengthPerExportFrame: Timespan = {
-    Timespan.SECOND
+  override def getLengthPerExportFrame: Duration = {
+    1.seconds
   }
 
-  override def getDuration: Timespan = {
-    Timespan.MaxValue
+  override def getDuration: Duration = {
+    Duration.Inf
   }
 
-  override def getDefaultDuration: Option[Timespan] = {
-    Some(Timespan.SECOND * 5)
+  override def getDefaultDuration: Option[Duration] = {
+    Some(1.seconds * 5)
   }
 
   override def displayName: String = {

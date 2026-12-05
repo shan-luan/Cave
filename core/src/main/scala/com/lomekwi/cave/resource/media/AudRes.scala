@@ -7,7 +7,8 @@ import com.lomekwi.cave.app.App
 import com.lomekwi.cave.pipeline.audio.Aud
 import com.lomekwi.cave.resource.decoder.AudDecRes
 import com.lomekwi.cave.resource.decoder.DecRes
-import com.lomekwi.cave.timeline.Timespan
+import com.lomekwi.cave.timeline.Duration
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.Colors
 
 import java.io.ObjectInputStream
@@ -18,7 +19,7 @@ import scala.compiletime.uninitialized
 
 @SerialVersionUID(1L)
 class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
-  var frameLength: Timespan = scala.compiletime.uninitialized
+  var frameLength: Duration = scala.compiletime.uninitialized
 
   @transient private var waveformerRef: Waveformer = uninitialized
   @transient private var singleWaveform: SingleWaveform = uninitialized
@@ -45,12 +46,12 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
     getWaveformer
   }
 
-  override def getPreview(time: Timespan): Texture = {
+  override def getPreview(time: Duration): Texture = {
     getWaveformer.queueSlot(time)
     getWaveformer.waveTex
   }
 
-  override def getPreviewInterval: Timespan = {
+  override def getPreviewInterval: Duration = {
     getWaveformer.bucketDuration
   }
 
@@ -105,7 +106,7 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
         val product = new Aud(44100)
         val peaks = new Array[Float](W)
         val frameLen = dec.lengthPerFrame
-        var t = Timespan.Zero
+        var t = 0.micros
         var col = 0
         var continueLoop = true
         while (col < W && continueLoop) {
@@ -166,8 +167,8 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
   class Waveformer private[media] {
     import com.lomekwi.cave.resource.media.Waveformer.*
 
-    final val bucketDuration: Timespan = Timespan.SECOND / DECIMATED_RATE
-    final val totalBuckets: Int = Math.max(1, (duration / Timespan.SECOND * DECIMATED_RATE).toInt)
+    final val bucketDuration: Duration = 1.seconds / DECIMATED_RATE
+    final val totalBuckets: Int = Math.max(1, (duration / 1.seconds * DECIMATED_RATE).toInt)
     final val texWidth: Int = 512
     final val texHeight: Int = (totalBuckets + texWidth - 1) / texWidth
 
@@ -195,7 +196,7 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
       waveTex.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
     })
 
-    private[media] def queueSlot(time: Timespan): Unit = {
+    private[media] def queueSlot(time: Duration): Unit = {
       var idx = (time / bucketDuration).toInt
       if (idx < 0) {
         idx = 0

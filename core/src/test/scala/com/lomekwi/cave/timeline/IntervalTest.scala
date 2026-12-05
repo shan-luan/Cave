@@ -1,8 +1,10 @@
 package com.lomekwi.cave.timeline
 
+import com.lomekwi.cave.timeline.Duration.*
+
 class IntervalTest extends munit.FunSuite {
 
-  private def at(value: Long): Instant = Instant.At(Timespan(value))
+  private def at(value: Long): TimeAt = TimeAt(value.micros)
 
   test("contains 不包含上端点") {
     val r = at(100) ~~ at(200)
@@ -51,8 +53,8 @@ class IntervalTest extends munit.FunSuite {
   }
 
   test("shift 同时移动两个端点") {
-    assertEquals((at(100) ~~ at(200)).shift(Timespan(10)), at(110) ~~ at(210))
-    assertEquals((at(100) ~~ at(200)).shift(Timespan(-10)), at(90) ~~ at(190))
+    assertEquals((at(100) ~~ at(200)).shift(10.micros), at(110) ~~ at(210))
+    assertEquals((at(100) ~~ at(200)).shift((-10).micros), at(90) ~~ at(190))
   }
 
   test("+ 返回两个区间的凸包") {
@@ -64,15 +66,15 @@ class IntervalTest extends munit.FunSuite {
   }
 
   test("~+ 从起点向后构造区间") {
-    assertEquals(at(100) ~+ Timespan(30), at(100) ~~ at(130))
-    assertEquals(at(100) ~+ Timespan.Zero, at(100) ~~ at(100))
-    assertEquals(at(100) ~+ Timespan(-30), at(70) ~~ at(100))
+    assertEquals(at(100) ~+ 30.micros, at(100) ~~ at(130))
+    assertEquals(at(100) ~+ 0.micros, at(100) ~~ at(100))
+    assertEquals(at(100) ~+ (-30).micros, at(70) ~~ at(100))
   }
 
   test("~- 从起点向前构造区间") {
-    assertEquals(at(100) ~- Timespan(30), at(70) ~~ at(100))
-    assertEquals(at(100) ~- Timespan.Zero, at(100) ~~ at(100))
-    assertEquals(at(100) ~- Timespan(-30), at(100) ~~ at(130))
+    assertEquals(at(100) ~- 30.micros, at(70) ~~ at(100))
+    assertEquals(at(100) ~- 0.micros, at(100) ~~ at(100))
+    assertEquals(at(100) ~- (-30).micros, at(100) ~~ at(130))
   }
 
   test("排序按字典序") {

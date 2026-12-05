@@ -4,7 +4,8 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.scenes.scene2d.utils.DragAndDrop
 
 import com.lomekwi.cave.app.App
-import com.lomekwi.cave.timeline.{Content, Instant, Interval, Segment, Timespan}
+import com.lomekwi.cave.timeline.{Content, TimeAt, Interval, Segment, Duration}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.util.MimeType
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
@@ -31,14 +32,14 @@ class TlDropTarget(private final val timelineView: TimelineView) extends DragAnd
     try {
       val file: File = payload.getObject.asInstanceOf[File]
       val segments: Vector[Content] = timelineView.session.sourceFactory.getAll(file)
-      val startTime: Instant = timelineView.xToAbsoluteTime(x)
+      val startTime: TimeAt = timelineView.xToAbsoluteTime(x)
       val baseTrack: Int = timelineView.yToTrackIndex(y)
       var trackOffset: Int = 0
       val added = mutable.ArrayBuffer.empty[Segment]
       timelineView.session.snapshot()
       for (segment <- segments) {
-        val duration: Timespan = segment.getDefaultDuration
-        if (duration > Timespan.Zero) {
+        val duration: Duration = segment.getDefaultDuration
+        if (duration > 0.micros) {
           var targetTrack: Int = baseTrack + trackOffset
           val interval: Interval = startTime ~+ duration
           var placed = false

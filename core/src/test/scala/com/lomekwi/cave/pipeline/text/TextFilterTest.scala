@@ -2,7 +2,8 @@ package com.lomekwi.cave.pipeline.text
 
 import com.lomekwi.cave.pipeline.Source
 import com.lomekwi.cave.project.{IdSource, TestIds}
-import com.lomekwi.cave.timeline.{Boundless, Segment, Timespan, Track}
+import com.lomekwi.cave.timeline.{Boundless, Segment, Duration, Track}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 
 import TextFilterTest.*
@@ -17,7 +18,7 @@ class TextFilterTest extends munit.FunSuite {
     var segment: Segment = new TxtCont
     segment = segment.attach(new TextFilter())
 
-    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[Text].getText, ORIGIN)
+    assertEquals(segment.get(0.micros, null).asInstanceOf[Text].getText, ORIGIN)
   }
 
   test("全部替换时重写所有匹配") {
@@ -27,7 +28,7 @@ class TextFilterTest extends munit.FunSuite {
     segment = segment.setFilterDefault(filter.regexIn, "o")
     segment = segment.setFilterDefault(filter.replaceIn, "0")
 
-    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[Text].getText, "hell0 w0rld")
+    assertEquals(segment.get(0.micros, null).asInstanceOf[Text].getText, "hell0 w0rld")
   }
 
   test("无匹配时保留原文") {
@@ -37,7 +38,7 @@ class TextFilterTest extends munit.FunSuite {
     segment = segment.setFilterDefault(filter.regexIn, "z")
     segment = segment.setFilterDefault(filter.replaceIn, "!")
 
-    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[Text].getText, ORIGIN)
+    assertEquals(segment.get(0.micros, null).asInstanceOf[Text].getText, ORIGIN)
   }
 
   test("正则非法时抛异常") {
@@ -48,7 +49,7 @@ class TextFilterTest extends munit.FunSuite {
     segment = segment.setFilterDefault(filter.replaceIn, "!")
 
     intercept[RuntimeException] {
-      segment.get(Timespan.Zero, null)
+      segment.get(0.micros, null)
     }
   }
 
@@ -58,12 +59,12 @@ class TextFilterTest extends munit.FunSuite {
     segment = segment.attach(filter)
     segment = segment.setFilterDefault(filter.regexIn, "o")
     segment = segment.setFilterDefault(filter.replaceIn, "0")
-    segment.get(Timespan.Zero, null)
+    segment.get(0.micros, null)
 
     segment = segment.setFilterDefault(filter.regexIn, "l")
     segment = segment.setFilterDefault(filter.replaceIn, "L")
 
-    assertEquals(segment.get(Timespan.Zero, null).asInstanceOf[Text].getText, "heLLo worLd")
+    assertEquals(segment.get(0.micros, null).asInstanceOf[Text].getText, "heLLo worLd")
   }
 }
 
@@ -73,7 +74,7 @@ object TextFilterTest {
   private final class TxtCont extends Boundless(TestIds.nextId(), new TxtSource)
 
   private final class TxtSource extends Source[Text] {
-    override protected def produce(time: Timespan, track: Track, segment: Segment): Text = {
+    override protected def produce(time: Duration, track: Track, segment: Segment): Text = {
       if (product == null) {
         product = new Text()
       }
@@ -82,15 +83,15 @@ object TextFilterTest {
       product
     }
 
-    override def getLengthPerExportFrame: Timespan = {
-      Timespan(1)
+    override def getLengthPerExportFrame: Duration = {
+      1.micros
     }
 
-    override def getDuration: Timespan = {
-      Timespan.MaxValue
+    override def getDuration: Duration = {
+      Duration.Inf
     }
 
-    override def getDefaultDuration: Option[Timespan] = {
+    override def getDefaultDuration: Option[Duration] = {
       None
     }
 

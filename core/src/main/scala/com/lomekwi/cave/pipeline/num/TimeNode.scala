@@ -2,7 +2,8 @@ package com.lomekwi.cave.pipeline.num
 
 import com.lomekwi.cave.pipeline.EvalClock
 import com.lomekwi.cave.pipeline.{FilterChain, Node, NodeGraph}
-import com.lomekwi.cave.timeline.{Instant, Timespan}
+import com.lomekwi.cave.timeline.{TimeAt, Duration}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
@@ -10,11 +11,11 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 @SerialVersionUID(1L)
 final class TimeNode extends Node {
   val segmentOut: Node.OutPort[Double] = new Node.OutPort[Double](("片段内".in(Zh) | "In Segment".in(En)).str(), classOf[Double]) {
-    override def getData(context: FilterChain | NodeGraph): Double = EvalClock.segmentTime.value.toDouble / Timespan.SECOND.value
+    override def getData(context: FilterChain | NodeGraph): Double = EvalClock.segmentTime.value.toDouble / 1.seconds.value
   }
 
   val timelineOut: Node.OutPort[Double] = new Node.OutPort[Double](("时间轴".in(Zh) | "Timeline".in(En)).str(), classOf[Double]) {
-    override def getData(context: FilterChain | NodeGraph): Double = EvalClock.timelineTime.value.toDouble / Timespan.SECOND.value
+    override def getData(context: FilterChain | NodeGraph): Double = EvalClock.timelineTime.value.toDouble / 1.seconds.value
   }
 
   override val inPorts: Vector[Node.InPort[?]] = Vector.empty

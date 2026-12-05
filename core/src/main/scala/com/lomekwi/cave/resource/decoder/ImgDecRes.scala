@@ -2,7 +2,8 @@ package com.lomekwi.cave.resource.decoder
 
 import com.lomekwi.cave.pipeline.image.Img
 import com.lomekwi.cave.resource.media.ImgRes
-import com.lomekwi.cave.timeline.Timespan
+import com.lomekwi.cave.timeline.Duration
+import com.lomekwi.cave.timeline.Duration.*
 import org.bytedeco.javacv.Frame
 
 import java.nio.ByteBuffer
@@ -40,17 +41,17 @@ class ImgDecRes(segment: ImgRes) extends DecRes[Img](segment) {
     grabber.getImageHeight
   }
 
-  override def lengthPerFrame: Timespan = {
-    Timespan.Zero
+  override def lengthPerFrame: Duration = {
+    0.micros
   }
 
-  override def sync(time: Timespan): Unit = {
+  override def sync(time: Duration): Unit = {
     if (!initialized) {
       start()
     }
   }
 
-  override def get(time: Timespan, product: Img): Unit = {
+  override def get(time: Duration, product: Img): Unit = {
     if (!initialized) {
       start()
     }
@@ -73,7 +74,7 @@ class ImgDecRes(segment: ImgRes) extends DecRes[Img](segment) {
     }
   }
 
-  override def seek(time: Timespan): Unit = {
+  override def seek(time: Duration): Unit = {
   }
 
   override def codecName: String = {

@@ -3,7 +3,7 @@ package com.lomekwi.cave.pipeline.audio
 import com.lomekwi.cave.app.AppAudioOut
 import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph}
 import com.lomekwi.cave.resource.media.AudRes
-import com.lomekwi.cave.timeline.{Segment, Timespan, Track}
+import com.lomekwi.cave.timeline.{Segment, Duration, Track}
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlAudSegmentActor, TlSegmentActor}
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
@@ -16,11 +16,11 @@ class AudSource(val audRes: AudRes) extends Source[Aud] {
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(durationOut)
 
-  override def sync(time: Timespan, track: Track, segment: Segment): Unit = {
+  override def sync(time: Duration, track: Track, segment: Segment): Unit = {
     audRes.sync(segment, time)
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): Aud = {
+  override protected def produce(time: Duration, track: Track, segment: Segment): Aud = {
     if (product == null) {
       product = new Aud(AppAudioOut.SAMPLE_RATE)
     }
@@ -34,15 +34,15 @@ class AudSource(val audRes: AudRes) extends Source[Aud] {
     }
   }
 
-  override def getLengthPerExportFrame: Timespan = {
+  override def getLengthPerExportFrame: Duration = {
     audRes.frameLength
   }
 
-  override def getDuration: Timespan = {
+  override def getDuration: Duration = {
     audRes.duration
   }
 
-  override def getDefaultDuration: Option[Timespan] = {
+  override def getDefaultDuration: Option[Duration] = {
     Some(audRes.duration)
   }
 

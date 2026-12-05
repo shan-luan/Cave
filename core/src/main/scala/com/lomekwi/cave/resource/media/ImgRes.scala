@@ -9,7 +9,8 @@ import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.pipeline.image.Img
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.resource.decoder.ImgDecRes
-import com.lomekwi.cave.timeline.Timespan
+import com.lomekwi.cave.timeline.Duration
+import com.lomekwi.cave.timeline.Duration.*
 
 import java.io.ObjectInputStream
 import java.nio.ByteBuffer
@@ -39,7 +40,7 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     height = idr.getHeight
     val tmp = new Img()
     try {
-      idr.get(Timespan.Zero, tmp)
+      idr.get(0.micros, tmp)
       cachedPixels = idr.cachedPixels
       unpackRowLength = idr.unpackRowLength
       decoded = true
@@ -49,14 +50,14 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     }
   }
 
-  final val frameLength: Timespan = Timespan.SECOND / 30
+  final val frameLength: Duration = 1.seconds / 30
 
-  override def get(consumer: AnyRef, time: Timespan, product: Product): Unit = {
+  override def get(consumer: AnyRef, time: Duration, product: Product): Unit = {
     if (!decoded) {
       Using.resource(new ImgDecRes(this)) { dec =>
         dec.start()
         val tmp = new Img()
-        dec.get(Timespan.Zero, tmp)
+        dec.get(0.micros, tmp)
         cachedPixels = dec.cachedPixels
         unpackRowLength = dec.unpackRowLength
       }
@@ -67,7 +68,7 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     imgProduct.unpackRowLength = unpackRowLength
   }
 
-  override def sync(consumer: AnyRef, time: Timespan): Unit = {
+  override def sync(consumer: AnyRef, time: Duration): Unit = {
   }
 
   private def getTexture: Texture = {
@@ -87,7 +88,7 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     }
   }
 
-  override def getPreview(time: Timespan): Texture = {
+  override def getPreview(time: Duration): Texture = {
     getTexture
   }
 
@@ -95,8 +96,8 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     getTexture
   }
 
-  override def getPreviewInterval: Timespan = {
-    Timespan.SECOND
+  override def getPreviewInterval: Duration = {
+    1.seconds
   }
 
   override def close(): Unit = {

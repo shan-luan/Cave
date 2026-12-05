@@ -1,6 +1,7 @@
 package com.lomekwi.cave.timeline
 
 import com.lomekwi.cave.project.{IdSource, TestProject}
+import com.lomekwi.cave.timeline.Duration.*
 
 /**
  * 转场拓扑的模型级测试。
@@ -17,14 +18,14 @@ class TrackTransitionTest extends GdxTestBase {
 
   private def newSegment(duration: Long): Content = new TestCont(duration)
 
-  private def at(value: Long): Instant = Instant.At(Timespan(value))
+  private def at(value: Long): TimeAt = TimeAt(value.micros)
 
-  private def span(value: Long): Timespan = Timespan(value)
+  private def span(value: Long): Duration = value.micros
 
   extension (lo: Int)
     private def ~~(hi: Int): Interval = Interval(at(lo), at(hi))
 
-  private def place(track: Track, segment: Content, interval: Interval, origin: Instant = Instant.Zero): Unit = {
+  private def place(track: Track, segment: Content, interval: Interval, origin: TimeAt = TimeAt.Zero): Unit = {
     timeline.add(track, segment, interval, origin)
   }
 
@@ -90,7 +91,7 @@ class TrackTransitionTest extends GdxTestBase {
     place(t0, a, 0 ~~ 1000)
     place(t0, b, 500 ~~ 1500)
 
-    assert(!timeline.add(t0, c, 800 ~~ 1800, Instant.Zero))
+    assert(!timeline.add(t0, c, 800 ~~ 1800, TimeAt.Zero))
     assertEquals(t0.size, 3)
   }
 
@@ -101,7 +102,7 @@ class TrackTransitionTest extends GdxTestBase {
     place(t0, a, 0 ~~ 1000)
     place(t0, b, 500 ~~ 1500)
 
-    val applied: Timespan = timeline.setEnd(Seq(a), span(100000))
+    val applied: Duration = timeline.setEnd(Seq(a), span(100000))
 
     assertEquals(applied, span(499))
     assertEquals(t0.interval(a), 0 ~~ 1499)
@@ -117,7 +118,7 @@ class TrackTransitionTest extends GdxTestBase {
     place(t0, b, 500 ~~ 2000)
     place(t0, c, 1500 ~~ 2500)
 
-    val applied: Timespan = timeline.setEnd(Seq(a), span(100000))
+    val applied: Duration = timeline.setEnd(Seq(a), span(100000))
 
     assertEquals(applied, span(500))
     assertEquals(t0.interval(a), 0 ~~ 1500)
@@ -184,7 +185,7 @@ class TrackTransitionTest extends GdxTestBase {
     place(t0, c, 500 ~~ 2000)
     place(t0, b, 1200 ~~ 2500)
 
-    val applied: Timespan = timeline.setEnd(Seq(c), span(-100000))
+    val applied: Duration = timeline.setEnd(Seq(c), span(-100000))
 
     assertEquals(applied, span(-999))
     assertEquals(t0.interval(c), 500 ~~ 1001)
@@ -217,7 +218,7 @@ class TrackTransitionTest extends GdxTestBase {
     val b = new NoTransitionCont(1000)
     place(t0, a, 0 ~~ 1000)
 
-    assert(!timeline.add(t0, b, 500 ~~ 1500, Instant.Zero))
+    assert(!timeline.add(t0, b, 500 ~~ 1500, TimeAt.Zero))
     assertEquals(t0.size, 1)
   }
 }

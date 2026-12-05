@@ -8,7 +8,8 @@ import com.kotcrab.vis.ui.widget.PopupMenu
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.copy.PasteTemplate
 import com.lomekwi.cave.pipeline.text.{Text, TextSource}
-import com.lomekwi.cave.timeline.{Boundless, Content, Instant, Interval, Segment, Timespan}
+import com.lomekwi.cave.timeline.{Boundless, Content, TimeAt, Interval, Segment, Duration}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.timeline.~+
 import com.lomekwi.cave.ui.listeners.ChangeListenerX
 import com.lomekwi.cave.util.MimeType
@@ -26,7 +27,7 @@ import scala.collection.mutable
 import scala.compiletime.uninitialized
 
 class TlMenu private[tlarea] (private final val timelineView: TimelineView) extends PopupMenu {
-  private var time: Instant = Instant.Zero
+  private var time: TimeAt = TimeAt.Zero
 
   {
     val addMenu: PopupMenu = new PopupMenu()
@@ -37,7 +38,7 @@ class TlMenu private[tlarea] (private final val timelineView: TimelineView) exte
     this.addItem(addItem)
   }
 
-  def setContext(time: Instant): Unit = {
+  def setContext(time: TimeAt): Unit = {
     this.time = time
   }
 
@@ -68,7 +69,7 @@ class TlMenu private[tlarea] (private final val timelineView: TimelineView) exte
 
   private def onAddText(): Unit = {
     val segment: Content = new Boundless(timelineView.session.idGenerator.genId, new TextSource())
-    val duration: Timespan = segment.getDefaultDuration
+    val duration: Duration = segment.getDefaultDuration
 
     val session = timelineView.session
     val interval: Interval = time ~+ duration
@@ -100,8 +101,8 @@ class TlMenu private[tlarea] (private final val timelineView: TimelineView) exte
 
         session.snapshot()
         for (segment <- segments) {
-          val duration: Timespan = segment.getDefaultDuration
-          if (duration > Timespan.Zero) {
+          val duration: Duration = segment.getDefaultDuration
+          if (duration > 0.micros) {
             var targetTrack: Int = baseTrack + trackOffset
             val interval: Interval = time ~+ duration
             var placed = false

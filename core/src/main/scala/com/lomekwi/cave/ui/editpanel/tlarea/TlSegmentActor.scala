@@ -9,6 +9,7 @@ import com.badlogic.gdx.{Application, Gdx, Input}
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.project.Id
 import com.lomekwi.cave.timeline.*
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.Colors
 
 import scala.collection.mutable
@@ -38,8 +39,8 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
   }
 
   /** 片段的 0 秒在时间轴中的位置。 */
-  private[tlarea] def origin: Instant = {
-    if (track == null) Instant.Zero else track.getOrigin(id)
+  private[tlarea] def origin: TimeAt = {
+    if (track == null) TimeAt.Zero else track.getOrigin(id)
   }
 
   /** 本片段所属的组。 */
@@ -188,10 +189,10 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     dragSide match {
       case DragSide.FRONT =>
         var target: Float = viewX
-        target = Math.max(target, tl.absoluteTimeToX(Instant.Zero))
-        handleFrontResize(snapResizeTime(tl.xToAbsoluteTime(target).max(Instant.Zero)))
+        target = Math.max(target, tl.absoluteTimeToX(TimeAt.Zero))
+        handleFrontResize(snapResizeTime(tl.xToAbsoluteTime(target).max(TimeAt.Zero)))
       case DragSide.BEHIND =>
-        val rawUpper: Instant = tl.xToAbsoluteTime(viewX).max(Instant.Zero)
+        val rawUpper: TimeAt = tl.xToAbsoluteTime(viewX).max(TimeAt.Zero)
         handleBehindResize(snapResizeTime(rawUpper))
       case DragSide.MIDDLE =>
         val r = interval
@@ -199,8 +200,8 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
         val targetX: Float = viewX - firstX
         val targetY: Float = viewY - firstY
 
-        val duration: Timespan = r.len
-        var target: Instant = tl.xToAbsoluteTime(targetX).max(Instant.Zero)
+        val duration: Duration = r.len
+        var target: TimeAt = tl.xToAbsoluteTime(targetX).max(TimeAt.Zero)
         target = snapMoveTarget(target, duration)
 
         val newTrack: Track = tl.timeline.getTrackOrCreate(Math.max(0, tl.yToTrackIndex(targetY + tl.view.trackHeight / 2)))
@@ -217,8 +218,8 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     tl.dirty = true
   }
 
-  private def snapThreshold(): Timespan = {
-    Timespan(1).max(tl.view.durationTime * (TlSegmentActor.SNAP_THRESHOLD_PX.toDouble / tl.getWidth))
+  private def snapThreshold(): Duration = {
+    1.micros.max(tl.view.durationTime * (TlSegmentActor.SNAP_THRESHOLD_PX.toDouble / tl.getWidth))
   }
 
   private def snapDisabled(): Boolean = {
@@ -226,7 +227,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
   }
 
   /** 裁切吸附，返回吸附后的时间。 */
-  private def snapResizeTime(rawTime: Instant): Instant = {
+  private def snapResizeTime(rawTime: TimeAt): TimeAt = {
     if (snapDisabled()) {
       rawTime
     } else {
@@ -236,7 +237,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
           ignore ++= t.iterator
         }
       }
-      val snapped: Instant = tl.timeline.snapTime(rawTime, snapThreshold(), ignore)
+      val snapped: TimeAt = tl.timeline.snapTime(rawTime, snapThreshold(), ignore)
       if (snapped != rawTime) {
         tl.snapIndicatorTime = Some(snapped)
       }
@@ -245,7 +246,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
   }
 
   /** 整体移动吸附，起点与终点各求吸附点并取更近者。 */
-  private def snapMoveTarget(target: Instant, duration: Timespan): Instant = {
+  private def snapMoveTarget(target: TimeAt, duration: Duration): TimeAt = {
     if (snapDisabled()) {
       target
     } else {
@@ -262,10 +263,10 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
           }
         }
       }
-      val srcEnd: Instant = target + duration
-      val snappedStart: Instant = tl.timeline.snapTime(target, snapThreshold(), ignore)
-      var snappedEnd: Instant = tl.timeline.snapTime(srcEnd, snapThreshold(), ignore) - duration
-      if (snappedEnd < Instant.Zero) snappedEnd = Instant.Zero
+      val srcEnd: TimeAt = target + duration
+      val snappedStart: TimeAt = tl.timeline.snapTime(target, snapThreshold(), ignore)
+      var snappedEnd: TimeAt = tl.timeline.snapTime(srcEnd, snapThreshold(), ignore) - duration
+      if (snappedEnd < TimeAt.Zero) snappedEnd = TimeAt.Zero
       val startMoved: Boolean = snappedStart != target
       val endMoved: Boolean = snappedEnd != target
       if (startMoved && endMoved) {
@@ -350,7 +351,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
   }
 
   /** 整体移动一步，返回实际应用的轨道偏移。 */
-  private def handleMiddleDrag(target: Instant, newTrack: Track): Int = {
+  private def handleMiddleDrag(target: TimeAt, newTrack: Track): Int = {
     val placed: mutable.ArrayBuffer[(Id, Track)] = mutable.ArrayBuffer.empty
     for (memberId <- dragMembers) {
       tl.timeline.findTrackOf(memberId).foreach(t => placed += ((memberId, t)))
@@ -364,7 +365,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     var appliedTracks: Int = 0
     val minIdx: Int = placed.iterator.map(_._2.index).min
     if (minIdx + trackDelta >= 0) {
-      val currentStart0: Instant = firstTrack.interval(members.head).lo
+      val currentStart0: TimeAt = firstTrack.interval(members.head).lo
       val (moved, _) = tl.timeline.moveTime(members, target - currentStart0)(using tl.session.idSource)
       tl.session.applyProject(_.withTimeline(moved))
 
@@ -377,7 +378,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     appliedTracks
   }
 
-  private def handleFrontResize(newStart: Instant): Unit = {
+  private def handleFrontResize(newStart: TimeAt): Unit = {
     if (dragMembers.isEmpty) return
     val members: mutable.ArrayBuffer[Id] = mutable.ArrayBuffer.from(dragMembers)
     val first = members.head
@@ -388,7 +389,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     }
   }
 
-  private def handleBehindResize(newEnd: Instant): Unit = {
+  private def handleBehindResize(newEnd: TimeAt): Unit = {
     if (dragMembers.isEmpty) return
     val members: mutable.ArrayBuffer[Id] = mutable.ArrayBuffer.from(dragMembers)
     val first = members.head

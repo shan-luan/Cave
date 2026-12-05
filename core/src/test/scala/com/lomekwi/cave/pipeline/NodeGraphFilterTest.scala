@@ -2,7 +2,8 @@ package com.lomekwi.cave.pipeline
 
 import com.lomekwi.cave.pipeline.FilterChainTest.{AddFilter, FpCont}
 import com.lomekwi.cave.project.{IdSource, TestIds}
-import com.lomekwi.cave.timeline.{Segment, Timespan}
+import com.lomekwi.cave.timeline.{Segment, Duration}
+import com.lomekwi.cave.timeline.Duration.*
 
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream, ObjectInputStream, ObjectOutputStream}
 import scala.util.Using
@@ -48,7 +49,7 @@ class NodeGraphFilterTest extends munit.FunSuite {
     val ngf = base.withInnerNodes(edited)
     val segment: Segment = new FpCont(10).addFilter(ngf)
 
-    assertEqualsDouble(segment.get(Timespan.Zero, null).asInstanceOf[FilterChainTest.Fpable].`val`, 15.0, 0)
+    assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[FilterChainTest.Fpable].`val`, 15.0, 0)
   }
 
   test("序列化往返保留图输入") {
@@ -66,7 +67,7 @@ class NodeGraphFilterTest extends munit.FunSuite {
 
     val copyNgf = copy.filters(0).asInstanceOf[NodeGraphFilter]
     assert((graphIn(copyNgf)) != null)
-    assertEqualsDouble(copy.get(Timespan.Zero, null).asInstanceOf[FilterChainTest.Fpable].`val`, 15.0, 0)
+    assertEqualsDouble(copy.get(0.micros, null).asInstanceOf[FilterChainTest.Fpable].`val`, 15.0, 0)
   }
 
   private def graphIn(ngf: NodeGraphFilter): GraphInNode = {

@@ -7,6 +7,7 @@ import scala.collection.mutable
 
 import com.lomekwi.cave.pipeline.Source
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
+import com.lomekwi.cave.timeline.Duration.*
 
 /**
  * 拖拽 API 的模型级测试。
@@ -25,15 +26,15 @@ class TrackDragTest extends GdxTestBase {
     new TestCont(duration)
   }
 
-  private def at(value: Long): Instant = Instant.At(Timespan(value))
+  private def at(value: Long): TimeAt = TimeAt(value.micros)
 
-  private def span(value: Long): Timespan = Timespan(value)
+  private def span(value: Long): Duration = value.micros
 
   private def place(track: Track, segment: Content, interval: Interval): Unit = {
-    timeline.add(track, segment, interval, Instant.Zero)
+    timeline.add(track, segment, interval, TimeAt.Zero)
   }
 
-  private def placeAt(track: Track, segment: Content, interval: Interval, origin: Instant): Unit = {
+  private def placeAt(track: Track, segment: Content, interval: Interval, origin: TimeAt): Unit = {
     timeline.add(track, segment, interval, origin)
   }
 
@@ -41,19 +42,19 @@ class TrackDragTest extends GdxTestBase {
   private class TestUnbounded extends Boundless(TestIds.nextId(), new UnbSource)
 
   private class UnbSource extends Source[TestCont.Test] {
-    override protected def produce(time: Timespan, track: Track, segment: Segment): TestCont.Test = {
+    override protected def produce(time: Duration, track: Track, segment: Segment): TestCont.Test = {
       new TestCont.Test()
     }
 
-    override def getLengthPerExportFrame: Timespan = {
-      Timespan(1)
+    override def getLengthPerExportFrame: Duration = {
+      1.micros
     }
 
-    override def getDuration: Timespan = {
-      Timespan.MaxValue
+    override def getDuration: Duration = {
+      Duration.Inf
     }
 
-    override def getDefaultDuration: Option[Timespan] = {
+    override def getDefaultDuration: Option[Duration] = {
       None
     }
 
@@ -191,7 +192,7 @@ class TrackDragTest extends GdxTestBase {
     def t0: Track = timeline.getTrackOrCreate(0)
 
     assert(t0.isEmpty)
-    assertEquals(t0.length, Instant.Zero)
+    assertEquals(t0.length, TimeAt.Zero)
     assert(srcAt(t0, 0) == null)
     assert(srcAt(t0, TrackDragTest.interval(0, 100).hi.value) == null)
   }
@@ -236,7 +237,7 @@ class TrackDragTest extends GdxTestBase {
     val b: Content = newSegment(100)
     place(t0, a, TrackDragTest.interval(0, 100))
 
-    assert(!timeline.add(t0, b, TrackDragTest.interval(0, 100), Instant.Zero))
+    assert(!timeline.add(t0, b, TrackDragTest.interval(0, 100), TimeAt.Zero))
 
     assert((a) eq (srcAt(t0, 50)))
     assertEquals(countOn(t0), 1)
@@ -312,7 +313,7 @@ class TrackDragTest extends GdxTestBase {
     assertEquals(timeline.getLength, at(1000))
 
     timeline.remove(s)
-    assertEquals(timeline.getLength, Instant.Zero)
+    assertEquals(timeline.getLength, TimeAt.Zero)
   }
 
   test("单片段按时间移动保持时长并偏移 origin") {
@@ -320,7 +321,7 @@ class TrackDragTest extends GdxTestBase {
     val s: Content = newSegment(100)
     placeAt(t0, s, TrackDragTest.interval(0, 100), at(1000))
 
-    val applied: Timespan = timeline.moveTime(Seq(s), span(200))
+    val applied: Duration = timeline.moveTime(Seq(s), span(200))
 
     assertEquals(applied, span(200))
     assertEquals(t0.interval(s), TrackDragTest.interval(200, 300))
@@ -351,7 +352,7 @@ class TrackDragTest extends GdxTestBase {
     place(t0, a, TrackDragTest.interval(0, 100))
     place(t1, b, TrackDragTest.interval(500, 600))
 
-    val applied: Timespan = timeline.moveTime(Seq(a, b), span(1000))
+    val applied: Duration = timeline.moveTime(Seq(a, b), span(1000))
 
     assertEquals(applied, span(1000))
     assertEquals(t0.interval(a), TrackDragTest.interval(1000, 1100))
@@ -367,7 +368,7 @@ class TrackDragTest extends GdxTestBase {
     place(t0, a, TrackDragTest.interval(50, 150))
     place(t0, b, TrackDragTest.interval(200, 300))
 
-    val applied: Timespan = timeline.moveTime(Seq(a, b), span(-200))
+    val applied: Duration = timeline.moveTime(Seq(a, b), span(-200))
 
     assertEquals(applied, span(-50))
     assertEquals(t0.interval(a), TrackDragTest.interval(0, 100))
@@ -381,7 +382,7 @@ class TrackDragTest extends GdxTestBase {
     place(t0, mover, TrackDragTest.interval(0, 100))
     place(t0, obstacle, TrackDragTest.interval(100, 1100))
 
-    val applied: Timespan = timeline.moveTime(Seq(mover), span(150))
+    val applied: Duration = timeline.moveTime(Seq(mover), span(150))
 
     assertEquals(applied, span(99))
     assertEquals(t0.interval(mover), TrackDragTest.interval(99, 199))
@@ -398,7 +399,7 @@ class TrackDragTest extends GdxTestBase {
     place(t0, mover, TrackDragTest.interval(0, 100))
     place(t0, obstacle, TrackDragTest.interval(300, 400))
 
-    val applied: Timespan = timeline.moveTime(Seq(mover), span(250))
+    val applied: Duration = timeline.moveTime(Seq(mover), span(250))
     assertEquals(applied, span(250))
     assertEquals(t0.interval(mover), TrackDragTest.interval(250, 350))
     val transition = srcAt(t0, 320)
@@ -452,12 +453,12 @@ class TrackDragTest extends GdxTestBase {
     val s: Content = newSegment(100)
     place(t0, s, TrackDragTest.interval(0, 100))
 
-    val applied: Timespan = timeline.setStart(Seq(s), span(30))
+    val applied: Duration = timeline.setStart(Seq(s), span(30))
 
     assertEquals(applied, span(30))
     assertEquals(t0.interval(s), TrackDragTest.interval(30, 100))
     assertEquals(timeline.findTrackOf(s), Some(t0))
-    assertEquals(t0.getOrigin(s), Instant.Zero)
+    assertEquals(t0.getOrigin(s), TimeAt.Zero)
   }
 
   test("设置终点时后缘滑动且起点固定") {
@@ -465,7 +466,7 @@ class TrackDragTest extends GdxTestBase {
     val s: Content = newSegment(100)
     place(t0, s, TrackDragTest.interval(0, 50))
 
-    val applied: Timespan = timeline.setEnd(Seq(s), span(50))
+    val applied: Duration = timeline.setEnd(Seq(s), span(50))
 
     assertEquals(applied, span(50))
     assertEquals(t0.interval(s), TrackDragTest.interval(0, 100))
@@ -476,7 +477,7 @@ class TrackDragTest extends GdxTestBase {
     val s: Content = newSegment(100)
     place(t0, s, TrackDragTest.interval(0, 100))
 
-    val applied: Timespan = timeline.setEnd(Seq(s), span(-20))
+    val applied: Duration = timeline.setEnd(Seq(s), span(-20))
 
     assertEquals(applied, span(-20))
     assertEquals(t0.interval(s), TrackDragTest.interval(0, 80))
@@ -489,7 +490,7 @@ class TrackDragTest extends GdxTestBase {
     place(t0, obstacle, TrackDragTest.interval(0, 100))
     place(t0, s, TrackDragTest.interval(100, 200))
 
-    val applied: Timespan = timeline.setStart(Seq(s), span(-50))
+    val applied: Duration = timeline.setStart(Seq(s), span(-50))
 
     assertEquals(applied, span(-50))
     assertEquals(t0.interval(s), TrackDragTest.interval(50, 200))
@@ -506,7 +507,7 @@ class TrackDragTest extends GdxTestBase {
     place(t0, s, TrackDragTest.interval(50, 100))
     place(t0, obstacle, TrackDragTest.interval(0, 30))
 
-    val applied: Timespan = timeline.setStart(Seq(s), span(-60))
+    val applied: Duration = timeline.setStart(Seq(s), span(-60))
 
     assertEquals(applied, span(-49))
     assertEquals(t0.interval(s), TrackDragTest.interval(1, 100))
@@ -521,7 +522,7 @@ class TrackDragTest extends GdxTestBase {
     val s: Content = newSegment(100)
     placeAt(t0, s, TrackDragTest.interval(100, 200), at(100))
 
-    val applied: Timespan = timeline.setStart(Seq(s), span(-50))
+    val applied: Duration = timeline.setStart(Seq(s), span(-50))
 
     assertEquals(applied, span(0))
     assertEquals(t0.interval(s), TrackDragTest.interval(100, 200))
@@ -532,7 +533,7 @@ class TrackDragTest extends GdxTestBase {
     val s: Content = new TestUnbounded
     placeAt(t0, s, TrackDragTest.interval(100, 200), at(100))
 
-    val applied: Timespan = timeline.setStart(Seq(s), span(-150))
+    val applied: Duration = timeline.setStart(Seq(s), span(-150))
 
     assertEquals(applied, span(-100))
     assertEquals(t0.interval(s), TrackDragTest.interval(0, 200))
@@ -545,7 +546,7 @@ class TrackDragTest extends GdxTestBase {
     place(t0, s, TrackDragTest.interval(0, 50))
     place(t0, obstacle, TrackDragTest.interval(80, 120))
 
-    val applied: Timespan = timeline.setEnd(Seq(s), span(200))
+    val applied: Duration = timeline.setEnd(Seq(s), span(200))
 
     assertEquals(applied, span(50))
     assertEquals(t0.interval(s), TrackDragTest.interval(0, 100))
@@ -562,7 +563,7 @@ class TrackDragTest extends GdxTestBase {
     placeAt(t0, a, TrackDragTest.interval(0, 100), at(500))
     placeAt(t0, b, TrackDragTest.interval(100, 200), at(600))
 
-    val applied: Timespan = timeline.setEnd(Seq(a, b), span(50))
+    val applied: Duration = timeline.setEnd(Seq(a, b), span(50))
     assertEquals(applied, span(50))
     assertEquals(t0.interval(a), TrackDragTest.interval(0, 150))
     assertEquals(t0.interval(b), TrackDragTest.interval(100, 250))
@@ -578,7 +579,7 @@ class TrackDragTest extends GdxTestBase {
     place(t0, a, TrackDragTest.interval(100, 200))
     place(t0, b, TrackDragTest.interval(200, 300))
 
-    val applied: Timespan = timeline.setStart(Seq(a, b), span(-50))
+    val applied: Duration = timeline.setStart(Seq(a, b), span(-50))
     assertEquals(applied, span(-50))
     assertEquals(t0.interval(a), TrackDragTest.interval(50, 200))
     val transition = srcAt(t0, 175)
@@ -617,7 +618,7 @@ class TrackDragTest extends GdxTestBase {
     place(t0, a, TrackDragTest.interval(100, 200))
 
     assertEquals(timeline.snapTime(at(150), span(10), Set(a)), at(150))
-    assertEquals(timeline.snapTime(at(5), span(10), Set.empty), Instant.Zero)
+    assertEquals(timeline.snapTime(at(5), span(10), Set.empty), TimeAt.Zero)
   }
 
   test("分割把片段切成区间正确的两半") {
@@ -723,6 +724,6 @@ class TrackDragTest extends GdxTestBase {
 
 object TrackDragTest {
   private def interval(lo: Long, hi: Long): Interval = {
-    Instant.At(Timespan(lo)) ~~ Instant.At(Timespan(hi))
+    TimeAt(lo.micros) ~~ TimeAt(hi.micros)
   }
 }

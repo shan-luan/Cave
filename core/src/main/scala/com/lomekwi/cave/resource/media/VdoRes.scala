@@ -1,6 +1,7 @@
 package com.lomekwi.cave.resource.media
 
-import com.lomekwi.cave.timeline.Timespan
+import com.lomekwi.cave.timeline.Duration
+import com.lomekwi.cave.timeline.Duration.*
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Pixmap
@@ -22,7 +23,7 @@ import scala.compiletime.uninitialized
 class VdoRes(path: String) extends MedRes(path) with Previewable with Showable {
   var width: Int = scala.compiletime.uninitialized
   var height: Int = scala.compiletime.uninitialized
-  var frameLength: Timespan = scala.compiletime.uninitialized
+  var frameLength: Duration = scala.compiletime.uninitialized
 
   @transient private lazy val thumbnailer: Thumbnailer = new Thumbnailer()
 
@@ -41,7 +42,7 @@ class VdoRes(path: String) extends MedRes(path) with Previewable with Showable {
     new VdoDecRes(this)
   }
 
-  override def getPreview(time: Timespan): Texture = {
+  override def getPreview(time: Duration): Texture = {
     thumbnailer.get(time)
   }
 
@@ -49,15 +50,15 @@ class VdoRes(path: String) extends MedRes(path) with Previewable with Showable {
     thumbnailer.get(duration / 2)
   }
 
-  override def getPreviewInterval: Timespan = {
+  override def getPreviewInterval: Duration = {
     thumbnailer.interval
   }
 
-  def getThumbnail(srcTime: Timespan): Texture = {
+  def getThumbnail(srcTime: Duration): Texture = {
     thumbnailer.get(srcTime)
   }
 
-  def getThumbInterval: Timespan = {
+  def getThumbInterval: Duration = {
     thumbnailer.interval
   }
 
@@ -70,7 +71,7 @@ class VdoRes(path: String) extends MedRes(path) with Previewable with Showable {
   private class Thumbnailer {
     import com.lomekwi.cave.resource.media.Thumbnailer.*
 
-    private[media] final val interval: Timespan = Timespan.SECOND
+    private[media] final val interval: Duration = 1.seconds
     private[media] final val slotCount: Int = (duration / interval).toInt + 1
     private final val cache: IntMap[Texture] = new IntMap[Texture]()
     private final val queued: Array[Boolean] = new Array[Boolean](slotCount)
@@ -85,7 +86,7 @@ class VdoRes(path: String) extends MedRes(path) with Previewable with Showable {
     private final val batchPixmaps: Array[Pixmap] = new Array[Pixmap](BATCH_SIZE)
     private var batchCount: Int = 0
 
-    private[media] def get(srcTime: Timespan): Texture = {
+    private[media] def get(srcTime: Duration): Texture = {
       var idx = (srcTime / interval).toInt
       if (idx < 0) {
         idx = 0

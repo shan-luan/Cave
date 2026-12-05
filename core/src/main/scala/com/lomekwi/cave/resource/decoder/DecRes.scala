@@ -4,7 +4,8 @@ import com.badlogic.gdx.Gdx
 import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.resource.Resource
 import com.lomekwi.cave.resource.media.MedRes
-import com.lomekwi.cave.timeline.Timespan
+import com.lomekwi.cave.timeline.Duration
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
@@ -50,40 +51,40 @@ abstract class DecRes[F <: Product] protected (protected val segment: MedRes) ex
    * 同步到指定时间
    * @param time 局部时间
    */
-  def sync(time: Timespan): Unit
+  def sync(time: Duration): Unit
 
   /**
    * 解码指定时间的数据并更新到提供的帧对象中。
    * @param time  局部时间
    * @param product 要更新的帧对象
    */
-  def get(time: Timespan, product: F): Unit
+  def get(time: Duration, product: F): Unit
 
-  def seek(time: Timespan): Unit
-  protected def toValidTime(time: Timespan): Timespan = {
-    time.max(Timespan.Zero).min(getLengthInTime)
+  def seek(time: Duration): Unit
+  protected def toValidTime(time: Duration): Duration = {
+    time.max(0.micros).min(getLengthInTime)
   }
-  protected def isTimeLegal(time: Timespan): Boolean = {
+  protected def isTimeLegal(time: Duration): Boolean = {
     toValidTime(time) == time
   }
-  def getLengthInTime: Timespan = {
+  def getLengthInTime: Duration = {
     if (!initialized) {
       throw new IllegalStateException("Not initialized")
     }
-    Timespan(Math.max(grabber.getLengthInTime, 0))
+    Math.max(grabber.getLengthInTime, 0).micros
   }
-  def getTimestamp: Timespan = {
+  def getTimestamp: Duration = {
     if (!initialized) {
       throw new IllegalStateException("Not initialized")
     }
-    Timespan(grabber.getTimestamp)
+    grabber.getTimestamp.micros
   }
   def codecName: String
 
   def codec: Int
 
-  def lengthPerFrame: Timespan
-  def getLastFrameTime: Timespan = {
+  def lengthPerFrame: Duration
+  def getLastFrameTime: Duration = {
     getTimestamp - getTimestamp % lengthPerFrame
   }
 }

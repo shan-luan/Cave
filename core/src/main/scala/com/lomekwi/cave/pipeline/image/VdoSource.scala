@@ -5,7 +5,7 @@ import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph}
 import com.lomekwi.cave.resource.media.VdoRes
-import com.lomekwi.cave.timeline.{Segment, Timespan, Track}
+import com.lomekwi.cave.timeline.{Segment, Duration, Track}
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlSegmentActor, TlVdoSegmentActor}
 
 import com.lomekwi.cave.util.i18n.*
@@ -34,11 +34,11 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(widthOut, heightOut, durationOut)
 
-  override def sync(time: Timespan, track: Track, segment: Segment): Unit = {
+  override def sync(time: Duration, track: Track, segment: Segment): Unit = {
     vdoRes.sync(segment, time)
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): Img = {
+  override protected def produce(time: Duration, track: Track, segment: Segment): Img = {
     if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
@@ -71,15 +71,15 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
     product
   }
 
-  override def getLengthPerExportFrame: Timespan = {
+  override def getLengthPerExportFrame: Duration = {
     vdoRes.frameLength
   }
 
-  override def getDuration: Timespan = {
+  override def getDuration: Duration = {
     vdoRes.duration
   }
 
-  override def getDefaultDuration: Option[Timespan] = {
+  override def getDefaultDuration: Option[Duration] = {
     Some(vdoRes.duration)
   }
 

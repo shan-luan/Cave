@@ -1,6 +1,7 @@
 package com.lomekwi.cave.timeline
 
 import com.lomekwi.cave.project.{Id, IdSource}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
@@ -34,7 +35,7 @@ case class Timeline(tracks: Vector[Track], groups: Vector[SegmentGroup]) extends
   private def ensureTrack(index: Int): Timeline = {
     if (tracks.size > index) this else Timeline(grownTo(tracks, index), groups)
   }
-  def add(trackIndex: Int, segment: Content, interval: Interval, origin: Instant)(using ids: IdSource): Timeline = {
+  def add(trackIndex: Int, segment: Content, interval: Interval, origin: TimeAt)(using ids: IdSource): Timeline = {
     val grown = ensureTrack(trackIndex)
     val current = grown.tracks(trackIndex)
     val next = current.add(segment, interval, origin)
@@ -81,31 +82,31 @@ case class Timeline(tracks: Vector[Track], groups: Vector[SegmentGroup]) extends
     if (working.isEmpty) t else t.withTracks(working.toSeq)
   }
 
-  def split(track: Track, time: Instant)(using ids: IdSource): Timeline = {
+  def split(track: Track, time: TimeAt)(using ids: IdSource): Timeline = {
     val current = getTrackOrCreate(track.index)
     if (current.canSplit(time)) withTrack(track.index, current.split(time)) else this
   }
 
-  def setStart(ids: Iterable[Id], deltaTime: Timespan)(using source: IdSource): (Timeline, Timespan) = {
+  def setStart(ids: Iterable[Id], deltaTime: Duration)(using source: IdSource): (Timeline, Duration) = {
     applyPerTrack(ids, deltaTime, false)
   }
 
-  def setEnd(ids: Iterable[Id], deltaTime: Timespan)(using source: IdSource): (Timeline, Timespan) = {
+  def setEnd(ids: Iterable[Id], deltaTime: Duration)(using source: IdSource): (Timeline, Duration) = {
     applyPerTrack(ids, deltaTime, true)
   }
 
-  private def applyPerTrack(ids: Iterable[Id], deltaTime: Timespan, end: Boolean)(using source: IdSource): (Timeline, Timespan) = {
-    if (deltaTime == Timespan.Zero || ids.isEmpty) return (this, Timespan.Zero)
-    val forward = deltaTime > Timespan.Zero
+  private def applyPerTrack(ids: Iterable[Id], deltaTime: Duration, end: Boolean)(using source: IdSource): (Timeline, Duration) = {
+    if (deltaTime == 0.micros || ids.isEmpty) return (this, 0.micros)
+    val forward = deltaTime > 0.micros
     val indices = trackIndicesOf(ids)
-    if (indices.isEmpty) return (this, Timespan.Zero)
+    if (indices.isEmpty) return (this, 0.micros)
 
     val bounds = indices
       .map((i: Int) => { val t = tracks(i); if (end) t.endLimit(ids, forward) else t.startLimit(ids, forward) })
-    val bound: Timespan = if (forward) bounds.min else bounds.max
-    val applied = if (forward) deltaTime.min(bound.max(Timespan.Zero))
-                  else deltaTime.max(bound.min(Timespan.Zero))
-    if (applied == Timespan.Zero) return (this, Timespan.Zero)
+    val bound: Duration = if (forward) bounds.min else bounds.max
+    val applied = if (forward) deltaTime.min(bound.max(0.micros))
+                  else deltaTime.max(bound.min(0.micros))
+    if (applied == 0.micros) return (this, 0.micros)
 
     val edits = mutable.ArrayBuffer.empty[(Int, Track)]
     for (i <- indices) {
@@ -116,17 +117,17 @@ case class Timeline(tracks: Vector[Track], groups: Vector[SegmentGroup]) extends
     (withTracks(edits.toSeq), applied)
   }
 
-  def moveTime(ids: Iterable[Id], deltaTime: Timespan)(using source: IdSource): (Timeline, Timespan) = {
-    if (deltaTime == Timespan.Zero || ids.isEmpty) return (this, Timespan.Zero)
-    val forward = deltaTime > Timespan.Zero
+  def moveTime(ids: Iterable[Id], deltaTime: Duration)(using source: IdSource): (Timeline, Duration) = {
+    if (deltaTime == 0.micros || ids.isEmpty) return (this, 0.micros)
+    val forward = deltaTime > 0.micros
     val indices = trackIndicesOf(ids)
-    if (indices.isEmpty) return (this, Timespan.Zero)
+    if (indices.isEmpty) return (this, 0.micros)
 
     val bounds = indices.map((i: Int) => tracks(i).moveLimit(ids, forward))
-    val bound: Timespan = if (forward) bounds.min else bounds.max
-    val applied = if (forward) deltaTime.min(bound.max(Timespan.Zero))
-                  else deltaTime.max(bound.min(Timespan.Zero))
-    if (applied == Timespan.Zero) return (this, Timespan.Zero)
+    val bound: Duration = if (forward) bounds.min else bounds.max
+    val applied = if (forward) deltaTime.min(bound.max(0.micros))
+                  else deltaTime.max(bound.min(0.micros))
+    if (applied == 0.micros) return (this, 0.micros)
 
     val idsVector = ids.toVector
     val idSet = idsVector.toSet
@@ -180,7 +181,7 @@ case class Timeline(tracks: Vector[Track], groups: Vector[SegmentGroup]) extends
     val applied = findPlaceableTrack(idsVector, deltaTrack)
     if (applied == 0) return (this, 0)
 
-    val moves = mutable.ArrayBuffer.empty[(Content, Int, Int, Interval, Instant)]
+    val moves = mutable.ArrayBuffer.empty[(Content, Int, Int, Interval, TimeAt)]
     for (id <- idsVector) {
       findTrackOf(id).foreach { from =>
         val c = from.segment(id).asInstanceOf[Content]
@@ -264,11 +265,11 @@ case class Timeline(tracks: Vector[Track], groups: Vector[SegmentGroup]) extends
   }
 
   /** 在 [time±threshold] 内扫描所有轨道条目，返回最近的起点/终点。 */
-  def snapTime(time: Instant, threshold: Timespan, ignore: scala.collection.Set[Id]): Instant = {
+  def snapTime(time: TimeAt, threshold: Duration, ignore: scala.collection.Set[Id]): TimeAt = {
     var best = time
     var bestDist = threshold
-    val searchStart: Instant = Instant.Zero.max(time - threshold)
-    val searchEnd: Instant = time + threshold
+    val searchStart: TimeAt = TimeAt.Zero.max(time - threshold)
+    val searchEnd: TimeAt = time + threshold
     if (searchEnd <= searchStart) return time
     val searchInterval: Interval = searchStart ~~ searchEnd
     for (track <- tracks) {
@@ -288,9 +289,9 @@ case class Timeline(tracks: Vector[Track], groups: Vector[SegmentGroup]) extends
         }
       }
     }
-    val zeroDist = time - Instant.Zero
+    val zeroDist = time - TimeAt.Zero
     if (zeroDist < threshold && zeroDist < bestDist) {
-      best = Instant.Zero
+      best = TimeAt.Zero
     }
     best
   }
@@ -340,8 +341,8 @@ case class Timeline(tracks: Vector[Track], groups: Vector[SegmentGroup]) extends
       .mkString
     "Timeline:" + body
   }
-  def getLength: Instant = {
-    if (tracks.isEmpty) Instant.Zero else tracks.iterator.map(_.length).max
+  def getLength: TimeAt = {
+    if (tracks.isEmpty) TimeAt.Zero else tracks.iterator.map(_.length).max
   }
   def getTracks: Seq[Track] = {
     tracks

@@ -2,7 +2,8 @@ package com.lomekwi.cave.resource.media
 
 import com.lomekwi.cave.pipeline.audio.Aud
 import com.lomekwi.cave.resource.decoder.DecRes
-import com.lomekwi.cave.timeline.Timespan
+import com.lomekwi.cave.timeline.Duration
+import com.lomekwi.cave.timeline.Duration.*
 
 class DecoderPoolTest extends munit.FunSuite {
 
@@ -13,18 +14,18 @@ class DecoderPoolTest extends munit.FunSuite {
 
   private class FakeDecRes(segment: MedRes) extends DecRes[Aud](segment) {
     var closed = false
-    var position: Timespan = Timespan.Zero
+    var position: Duration = 0.micros
     override def start(): Unit = initialized = true
     override def close(): Unit = closed = true
     override protected def configure(): Unit = {}
     override def grab() = null
-    override def sync(time: Timespan): Unit = position = time
-    override def get(time: Timespan, frame: Aud): Unit = position = time
-    override def seek(time: Timespan): Unit = position = time
+    override def sync(time: Duration): Unit = position = time
+    override def get(time: Duration, frame: Aud): Unit = position = time
+    override def seek(time: Duration): Unit = position = time
     override def codecName: String = "fake"
     override def codec: Int = 0
-    override def lengthPerFrame: Timespan = Timespan(1)
-    override def getLengthInTime: Timespan = Timespan.Zero
+    override def lengthPerFrame: Duration = 1.micros
+    override def getLengthInTime: Duration = 0.micros
   }
 
   private def newPool(weight: Double): DecoderPool =
@@ -56,15 +57,15 @@ class DecoderPoolTest extends munit.FunSuite {
     val keyA = new Object
     val keyB = new Object
     val la = pool.acquire(keyA)
-    la.dec.asInstanceOf[FakeDecRes].position = Timespan(100)
+    la.dec.asInstanceOf[FakeDecRes].position = 100.micros
     la.close()
     val lb = pool.acquire(keyB)
-    lb.dec.asInstanceOf[FakeDecRes].position = Timespan(200)
+    lb.dec.asInstanceOf[FakeDecRes].position = 200.micros
     lb.close()
     val la2 = pool.acquire(keyA)
-    assertEquals(la2.dec.asInstanceOf[FakeDecRes].position, Timespan(100))
+    assertEquals(la2.dec.asInstanceOf[FakeDecRes].position, 100.micros)
     val lb2 = pool.acquire(keyB)
-    assertEquals(lb2.dec.asInstanceOf[FakeDecRes].position, Timespan(200))
+    assertEquals(lb2.dec.asInstanceOf[FakeDecRes].position, 200.micros)
     la2.close()
     lb2.close()
     pool.disposeAll()

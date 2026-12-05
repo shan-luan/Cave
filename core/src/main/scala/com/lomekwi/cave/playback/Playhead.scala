@@ -2,7 +2,8 @@ package com.lomekwi.cave.playback
 
 import com.badlogic.gdx.Gdx
 import com.google.common.eventbus.EventBus
-import com.lomekwi.cave.timeline.{Instant, Timespan}
+import com.lomekwi.cave.timeline.{TimeAt, Duration}
+import com.lomekwi.cave.timeline.Duration.*
 
 import scala.collection.mutable
 
@@ -34,7 +35,7 @@ class Playhead(@transient private val projEventBus: EventBus) {
 
   def getSeekVersion: Long = seekVersion
 
-  def seek(time: Instant): Unit = {
+  def seek(time: TimeAt): Unit = {
     var t = time.value
     t *= 1000
 
@@ -87,7 +88,7 @@ class Playhead(@transient private val projEventBus: EventBus) {
     }
   }
 
-  def getTime: Instant = Instant.At(Timespan(getNanoTime / 1000))
+  def getTime: TimeAt = TimeAt((getNanoTime / 1000).micros)
 
   private def getNanoTime: Long = {
     if (playState == PlayState.Playing) {

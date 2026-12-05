@@ -6,8 +6,8 @@ import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.lomekwi.cave.pipeline.audio.AudSource
 import com.lomekwi.cave.resource.media.AudRes
-import com.lomekwi.cave.timeline.{Segment, Timespan}
-import com.lomekwi.cave.timeline.Timespan.*
+import com.lomekwi.cave.timeline.{Segment, Duration}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.Colors
 
 class TlAudSegmentActor(segment: Segment) extends TlSegmentActor(segment) {
@@ -22,20 +22,20 @@ class TlAudSegmentActor(segment: Segment) extends TlSegmentActor(segment) {
 
     val contentInterval = interval
     val contentOrigin = origin
-    val srcLocalStart: Timespan = contentInterval.lo - contentOrigin
-    val srcLocalEnd: Timespan = contentInterval.hi - contentOrigin
-    val srcDuration: Timespan = srcLocalEnd - srcLocalStart
-    if (srcDuration <= Timespan.Zero) return
+    val srcLocalStart: Duration = contentInterval.lo - contentOrigin
+    val srcLocalEnd: Duration = contentInterval.hi - contentOrigin
+    val srcDuration: Duration = srcLocalEnd - srcLocalStart
+    if (srcDuration <= 0.micros) return
 
-    val step: Timespan = wf.bucketDuration
+    val step: Duration = wf.bucketDuration
     val pxPerUs: Float = getWidth / srcDuration.value.toFloat
-    val gridOrigin: Timespan = srcLocalStart.floorTo(step)
-    val absVisibleStart: Timespan = srcLocalStart + (visibleStartX / pxPerUs).micros
-    val absVisibleEnd: Timespan = srcLocalStart + (visibleEndX / pxPerUs).micros
-    var firstT: Timespan = (absVisibleStart - gridOrigin).floorTo(step) + gridOrigin
+    val gridOrigin: Duration = srcLocalStart.floorTo(step)
+    val absVisibleStart: Duration = srcLocalStart + (visibleStartX / pxPerUs).micros
+    val absVisibleEnd: Duration = srcLocalStart + (visibleEndX / pxPerUs).micros
+    var firstT: Duration = (absVisibleStart - gridOrigin).floorTo(step) + gridOrigin
     firstT = gridOrigin.max(firstT)
-    val lastT: Timespan = srcLocalEnd.min(absVisibleEnd)
-    var t: Timespan = firstT
+    val lastT: Duration = srcLocalEnd.min(absVisibleEnd)
+    var t: Duration = firstT
     while (t < lastT) {
       res.getPreview(t)
       t += step
@@ -46,7 +46,7 @@ class TlAudSegmentActor(segment: Segment) extends TlSegmentActor(segment) {
       wf.dirty = false
     }
 
-    val bucketUs: Timespan = wf.bucketDuration
+    val bucketUs: Duration = wf.bucketDuration
     val totalBuckets: Int = wf.totalBuckets
     if (totalBuckets <= 0) return
 

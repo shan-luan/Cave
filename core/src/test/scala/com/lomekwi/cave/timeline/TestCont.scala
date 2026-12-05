@@ -3,6 +3,7 @@ package com.lomekwi.cave.timeline
 import com.lomekwi.cave.pipeline.{Product, Source, TransitionSource}
 import com.lomekwi.cave.project.TestIds
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
+import com.lomekwi.cave.timeline.Duration.*
 
 /**
  * 测试用最小片段。
@@ -15,20 +16,20 @@ object TestCont {
 
   /** 按给定总时长产出空帧的最小源。 */
   private final class TestSource(duration: Long) extends Source[Test] {
-    override protected def produce(time: Timespan, track: Track, segment: Segment): Test = {
+    override protected def produce(time: Duration, track: Track, segment: Segment): Test = {
       new Test()
     }
 
-    override def getLengthPerExportFrame: Timespan = {
-      Timespan(1)
+    override def getLengthPerExportFrame: Duration = {
+      1.micros
     }
 
-    override def getDuration: Timespan = {
-      Timespan(duration)
+    override def getDuration: Duration = {
+      duration.micros
     }
 
-    override def getDefaultDuration: Option[Timespan] = {
-      Some(Timespan(duration))
+    override def getDefaultDuration: Option[Duration] = {
+      Some(duration.micros)
     }
 
     override def displayName: String = {

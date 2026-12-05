@@ -2,7 +2,8 @@ package com.lomekwi.cave.app.copy
 
 import com.lomekwi.cave.app.selection.SegmentSet
 import com.lomekwi.cave.project.TestProject
-import com.lomekwi.cave.timeline.{GdxTestBase, Instant, Interval, TestCont, TestTimeline, Timespan, Timeline}
+import com.lomekwi.cave.timeline.{GdxTestBase, TimeAt, Interval, TestCont, TestTimeline, Timeline}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.timeline.~~
 
 /**
@@ -13,7 +14,7 @@ class PasteTemplateTest extends GdxTestBase {
   private var project: TestProject = null
   private var timeline: TestTimeline = null
 
-  private def at(value: Long): Instant = Instant.At(Timespan(value))
+  private def at(value: Long): TimeAt = TimeAt(value.micros)
 
   private def interval(lo: Long, hi: Long): Interval = at(lo) ~~ at(hi)
 

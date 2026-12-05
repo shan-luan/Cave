@@ -14,7 +14,7 @@ import com.lomekwi.cave.app.shortcut.ShortcutAction
 import com.lomekwi.cave.playback.Playhead
 import com.lomekwi.cave.project.{Id, ProjectSession}
 import com.lomekwi.cave.timeline.*
-import com.lomekwi.cave.timeline.Timespan.*
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.{Colors, Focusable}
 import com.lomekwi.cave.util.niceScale
 import com.lomekwi.cave.util.i18n.*
@@ -36,7 +36,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
   private[tlarea] final val view: TimelineView.ViewState = new TimelineView.ViewState()
 
   /** 拖拽吸附时的吸附时间点。 */
-  private[tlarea] var snapIndicatorTime: Option[Instant] = None
+  private[tlarea] var snapIndicatorTime: Option[TimeAt] = None
 
   private[tlarea] var dirty: Boolean = true
   private[tlarea] var selectedSegments: SegmentSet = uninitialized
@@ -63,8 +63,8 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
 
   session.bus.register(this)
 
-  this.view.startTime = Instant.Zero
-  this.view.durationTime = 30.seconds.max(session.timeline.getLength - Instant.Zero)
+  this.view.startTime = TimeAt.Zero
+  this.view.durationTime = 30.seconds.max(session.timeline.getLength - TimeAt.Zero)
   this.view.trackHeight = 80
 
   addDefaultListeners()
@@ -115,7 +115,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
           acted = true
         }
         if (App.shortcutManager.isActive(TimelineView.Actions.SCROLL_LEFT)) {
-          view.startTime = Instant.Zero.max(view.startTime - view.durationTime * (TimelineView.KEY_HORIZONTAL_SPEED * delta.toDouble / getWidth))
+          view.startTime = TimeAt.Zero.max(view.startTime - view.durationTime * (TimelineView.KEY_HORIZONTAL_SPEED * delta.toDouble / getWidth))
           acted = true
         }
         if (App.shortcutManager.isActive(TimelineView.Actions.SCROLL_DOWN)) {
@@ -223,16 +223,16 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
     session.bus.unregister(this)
   }
 
-  private[tlarea] def absoluteTimeToX(time: Instant): Float = {
+  private[tlarea] def absoluteTimeToX(time: TimeAt): Float = {
     view.timeToX(time, getWidth)
   }
 
-  private[tlarea] def xToAbsoluteTime(x: Float): Instant = {
+  private[tlarea] def xToAbsoluteTime(x: Float): TimeAt = {
     view.xToTime(x, getWidth)
   }
 
   private[tlarea] def seekPlayheadAtX(x: Float): Unit = {
-    playhead.seek(xToAbsoluteTime(x).max(Instant.Zero))
+    playhead.seek(xToAbsoluteTime(x).max(TimeAt.Zero))
   }
 
   /** 单选/追加选择，选中的是组则整组一起切换。 */
@@ -291,7 +291,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
   }
 
   /** 右键菜单“分割”入口。 */
-  private[tlarea] def split(segmentActor: TlSegmentActor, time: Instant): Unit = {
+  private[tlarea] def split(segmentActor: TlSegmentActor, time: TimeAt): Unit = {
     splitSegment(segmentActor.id, time)
     dirty = true
   }
@@ -304,7 +304,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
       case template: PasteTemplate =>
         val local = stageToLocalCoordinates(
           stage.screenToStageCoordinates(pointer.set(Gdx.input.getX.toFloat, Gdx.input.getY.toFloat)))
-        val baseTime = xToAbsoluteTime(local.x).max(Instant.Zero)
+        val baseTime = xToAbsoluteTime(local.x).max(TimeAt.Zero)
         val baseTrack = Math.max(yToTrackIndex(local.y), 0)
         session.snapshot()
         val pasted = template.paste(session, baseTrack, baseTime)
@@ -333,7 +333,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
     }
   }
 
-  private def splitSegment(id: Id, time: Instant): Unit = {
+  private def splitSegment(id: Id, time: TimeAt): Unit = {
     if (timeline.findTrackOf(id).isEmpty) return
     val group = timeline.getGroup(id)
     val members: Seq[Id] = group.map(_.toList).getOrElse(List(id))
@@ -344,8 +344,8 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
     for (memberId <- members) {
       session.timeline.findTrackOf(memberId).foreach { memberTrack =>
         val interval = memberTrack.interval(memberId)
-        val start: Instant = interval.lo
-        val end: Instant = interval.hi
+        val start: TimeAt = interval.lo
+        val end: TimeAt = interval.hi
         if (time > start && time < end) {
           session.applyProject(p => p.withTimeline(p.timeline.split(memberTrack, time)(using session.idSource)))
           beforeSegments += memberId
@@ -453,7 +453,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
     private[tlarea] def drawBackground(): Unit = {
       shapeDrawer.filledRectangle(0, 0, getWidth, getHeight, Colors.TIMELINE_BG)
 
-      val startX = absoluteTimeToX(Instant.Zero)
+      val startX = absoluteTimeToX(TimeAt.Zero)
       val endX = absoluteTimeToX(timeline.getLength)
 
       shapeDrawer.filledRectangle(startX, 0, endX - startX, getHeight, Colors.TIMELINE_OVERLAY)
@@ -461,7 +461,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
 
     private[tlarea] def drawTicks(): Unit = {
       val rawInterval = view.durationTime * (TimelineRenderer.PIXELS_PER_TICK / getWidth)
-      val interval = Timespan(niceScale(rawInterval.value))
+      val interval = niceScale(rawInterval.value).micros
       val start = view.startTime.floorTo(interval)
 
       var t = start
@@ -533,16 +533,16 @@ object TimelineView {
   }
 
   private[tlarea] class ViewState {
-    private[tlarea] var startTime: Instant = Instant.Zero
-    private[tlarea] var durationTime: Timespan = Timespan.Zero
+    private[tlarea] var startTime: TimeAt = TimeAt.Zero
+    private[tlarea] var durationTime: Duration = 0.micros
     private[tlarea] var trackHeight: Float = 0
     private[tlarea] var trackYShift: Float = 0
 
-    private[tlarea] def timeToX(time: Instant, width: Float): Float = {
+    private[tlarea] def timeToX(time: TimeAt, width: Float): Float = {
       (time - startTime).value.toFloat / durationTime.value * width
     }
 
-    private[tlarea] def xToTime(x: Float, width: Float): Instant = {
+    private[tlarea] def xToTime(x: Float, width: Float): TimeAt = {
       startTime + durationTime * (x.toDouble / width)
     }
 
@@ -557,17 +557,17 @@ object TimelineView {
         false
       } else {
         var newDuration = oldDuration * scaleFactor
-        if (newDuration <= Timespan.SECOND) newDuration = Timespan.SECOND
+        if (newDuration <= 1.seconds) newDuration = 1.seconds
 
         val anchorTime = startTime + oldDuration * anchorXRatio
         durationTime = newDuration
-        startTime = Instant.Zero.max(anchorTime - newDuration * anchorXRatio)
+        startTime = TimeAt.Zero.max(anchorTime - newDuration * anchorXRatio)
         true
       }
     }
 
     private[tlarea] def scrollHorizontal(deltaPixels: Float, width: Float): Unit = {
-      startTime = Instant.Zero.max(startTime + durationTime * (deltaPixels.toDouble / width))
+      startTime = TimeAt.Zero.max(startTime + durationTime * (deltaPixels.toDouble / width))
     }
 
     private[tlarea] def scrollVertical(delta: Float): Unit = {

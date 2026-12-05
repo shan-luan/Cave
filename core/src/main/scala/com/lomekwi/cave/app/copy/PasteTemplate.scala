@@ -1,7 +1,7 @@
 package com.lomekwi.cave.app.copy
 
 import com.lomekwi.cave.project.{Id, IdSource, ProjectSession}
-import com.lomekwi.cave.timeline.{Content, Instant, Interval, Segment, SegmentGroup, Timeline, Transition, Timespan}
+import com.lomekwi.cave.timeline.{Content, TimeAt, Interval, Segment, SegmentGroup, Timeline, Transition, Duration}
 
 import scala.collection.mutable
 
@@ -17,7 +17,7 @@ class PasteTemplate private (val entries: mutable.ArrayBuffer[PasteTemplate.Entr
   }
 
   /** 把模板按相对位置落回时间轴，返回实际放下的片段 id。 */
-  def paste(context: ProjectSession, baseTrack: Int, baseTime: Instant): Vector[Id] = {
+  def paste(context: ProjectSession, baseTrack: Int, baseTime: TimeAt): Vector[Id] = {
     if (entries.isEmpty) return Vector.empty
     val minTrack = entries.iterator.map(_.trackIndex).min
     val minStart = entries.iterator.map(_.interval.lo).min
@@ -43,7 +43,7 @@ class PasteTemplate private (val entries: mutable.ArrayBuffer[PasteTemplate.Entr
 }
 
 object PasteTemplate {
-  case class Entry(trackIndex: Int, segment: Content, interval: Interval, origin: Instant, group: Option[SegmentGroup])
+  case class Entry(trackIndex: Int, segment: Content, interval: Interval, origin: TimeAt, group: Option[SegmentGroup])
 
   // 复制时 copy 换 Source 运行时，withId 换 id；chain 与资源共享。
   /** 把时间线上的一批片段抓成模板。转场不参与复制。 */

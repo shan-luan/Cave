@@ -1,7 +1,8 @@
 package com.lomekwi.cave.pipeline
 
 import com.lomekwi.cave.project.{IdSource, TestIds}
-import com.lomekwi.cave.timeline.{Boundless, Segment, Timespan}
+import com.lomekwi.cave.timeline.{Boundless, Segment, Duration}
+import com.lomekwi.cave.timeline.Duration.*
 
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream, ObjectInputStream, ObjectOutputStream}
 
@@ -17,7 +18,7 @@ class FilterChainTest extends munit.FunSuite {
 
   test("空滤镜链直接返回片段帧") {
     val segment = new FpCont(10)
-    assertEqualsDouble(segment.get(Timespan.Zero, null).asInstanceOf[Fpable].`val`, 10.0, 0)
+    assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 10.0, 0)
   }
 
   test("添加滤镜按顺序求值") {
@@ -29,7 +30,7 @@ class FilterChainTest extends munit.FunSuite {
 
     segment = segment.setFilterDefault(f1.delta, 1.0)
     segment = segment.setFilterDefault(f2.delta, 2.0)
-    assertEqualsDouble(segment.get(Timespan.Zero, null).asInstanceOf[Fpable].`val`, 13.0, 0)
+    assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 13.0, 0)
     assertEquals(segment.filters, Vector(f1, f2))
   }
 
@@ -45,7 +46,7 @@ class FilterChainTest extends munit.FunSuite {
     segment = segment.setFilterDefault(a.delta, 1.0)
     segment = segment.setFilterDefault(b.delta, 2.0)
     segment = segment.setFilterDefault(c.delta, 3.0)
-    assertEqualsDouble(segment.get(Timespan.Zero, null).asInstanceOf[Fpable].`val`, 16.0, 0)
+    assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 16.0, 0)
     assertEquals(segment.filters, Vector(a, b, c))
   }
 
@@ -61,7 +62,7 @@ class FilterChainTest extends munit.FunSuite {
 
     segment = segment.setFilterDefault(a.delta, 1.0)
     segment = segment.setFilterDefault(c.delta, 2.0)
-    assertEqualsDouble(segment.get(Timespan.Zero, null).asInstanceOf[Fpable].`val`, 13.0, 0)
+    assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 13.0, 0)
     assertEquals(segment.filters, Vector(a, c))
   }
 
@@ -77,7 +78,7 @@ class FilterChainTest extends munit.FunSuite {
 
     segment = segment.setFilterDefault(c.delta, 5.0)
     segment = segment.setFilterDefault(b.delta, 1.0)
-    assertEqualsDouble(segment.get(Timespan.Zero, null).asInstanceOf[Fpable].`val`, 16.0, 0)
+    assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 16.0, 0)
     assertEquals(segment.filters, Vector(c, b))
   }
 
@@ -103,7 +104,7 @@ class FilterChainTest extends munit.FunSuite {
     segment = segment.clearFilters()
 
     assertEquals(segment.filters.size, 0)
-    assertEqualsDouble(segment.get(Timespan.Zero, null).asInstanceOf[Fpable].`val`, 10.0, 0)
+    assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 10.0, 0)
   }
 
   test("序列化往返恢复滤镜链") {
@@ -122,7 +123,7 @@ class FilterChainTest extends munit.FunSuite {
     }
 
     assertEquals(copy.filters.size, 1)
-    assertEqualsDouble(copy.get(Timespan.Zero, null).asInstanceOf[Fpable].`val`, 13.0, 0)
+    assertEqualsDouble(copy.get(0.micros, null).asInstanceOf[Fpable].`val`, 13.0, 0)
   }
 }
 
@@ -160,19 +161,19 @@ object FilterChainTest {
 
   /** 以固定 val 产出帧的最小源。 */
   private[pipeline] final class FpSource(private val base: Double) extends Source[Fpable] {
-    override protected def produce(time: Timespan, track: com.lomekwi.cave.timeline.Track, segment: Segment): Fpable = {
+    override protected def produce(time: Duration, track: com.lomekwi.cave.timeline.Track, segment: Segment): Fpable = {
       new Fpable(base)
     }
 
-    override def getLengthPerExportFrame: Timespan = {
-      Timespan(1)
+    override def getLengthPerExportFrame: Duration = {
+      1.micros
     }
 
-    override def getDuration: Timespan = {
-      Timespan.MaxValue
+    override def getDuration: Duration = {
+      Duration.Inf
     }
 
-    override def getDefaultDuration: Option[Timespan] = {
+    override def getDefaultDuration: Option[Duration] = {
       None
     }
 

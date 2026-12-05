@@ -1,13 +1,14 @@
 package com.lomekwi.cave.timeline
 
 import com.lomekwi.cave.project.{Id, TestProject}
+import com.lomekwi.cave.timeline.Duration.*
 
 class TrackIdTest extends GdxTestBase {
 
   private var project: TestProject = null
   private var timeline: TestTimeline = null
 
-  private def at(value: Long): Instant = Instant.At(Timespan(value))
+  private def at(value: Long): TimeAt = TimeAt(value.micros)
 
   override def beforeEach(context: BeforeEach): Unit = {
     project = new TestProject()
@@ -25,7 +26,7 @@ class TrackIdTest extends GdxTestBase {
     val track = timeline.getTrackOrCreate(0)
     val a = new TestCont(1000)
     val b = new TestCont(1000)
-    timeline.add(track, a, at(0) ~~ at(1000), Instant.Zero)
+    timeline.add(track, a, at(0) ~~ at(1000), TimeAt.Zero)
     timeline.add(track, b, at(500) ~~ at(1500), at(500))
     val current = timeline.getTrackOrCreate(0)
     val transition = current.get(at(600)) match {
@@ -41,7 +42,7 @@ class TrackIdTest extends GdxTestBase {
   test("移除后 id 不再解析，撤销后恢复") {
     val track = timeline.getTrackOrCreate(0)
     val a = new TestCont(1000)
-    timeline.add(track, a, at(0) ~~ at(1000), Instant.Zero)
+    timeline.add(track, a, at(0) ~~ at(1000), TimeAt.Zero)
     timeline.snapshot()
     timeline.remove(a)
     assert(timeline.timeline.segment(a.id).isEmpty)
@@ -52,7 +53,7 @@ class TrackIdTest extends GdxTestBase {
   test("组只存 id") {
     val track = timeline.getTrackOrCreate(0)
     val a = new TestCont(1000)
-    timeline.add(track, a, at(0) ~~ at(1000), Instant.Zero)
+    timeline.add(track, a, at(0) ~~ at(1000), TimeAt.Zero)
     val group = timeline.groupAdd(timeline.newGroup(), a)
     assertEquals(group.toSet, Set(a.id))
     assert(timeline.getGroup(a).exists(_.contains(a.id)))
@@ -62,7 +63,7 @@ class TrackIdTest extends GdxTestBase {
     val track = timeline.getTrackOrCreate(0)
     val a = new TestCont(1000)
     val b = new TestCont(1000)
-    timeline.add(track, a, at(0) ~~ at(1000), Instant.Zero)
+    timeline.add(track, a, at(0) ~~ at(1000), TimeAt.Zero)
     timeline.add(track, b, at(500) ~~ at(1500), at(500))
     assertEquals(timeline.timeline.maxId, Seq(a.id, b.id).max(Ordering[Id]))
   }

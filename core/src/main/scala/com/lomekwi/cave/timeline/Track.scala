@@ -3,7 +3,7 @@ package com.lomekwi.cave.timeline
 import com.lomekwi.cave.collection.BiMap
 import com.lomekwi.cave.pipeline.{BlockSource, EvalClock, Product}
 import com.lomekwi.cave.project.{Id, IdSource}
-import com.lomekwi.cave.timeline.Timespan.*
+import com.lomekwi.cave.timeline.Duration.*
 
 import java.io.Serializable
 import scala.collection.immutable
@@ -14,7 +14,7 @@ import scala.collection.immutable.TreeMap
 case class Track private (index: Int,
                           private val segments: Map[Id, Segment],
                           private val layout: Track.Layout,
-                          private val segToOrigin: Map[Id, Instant],//TODO:很多人似乎没法理解这是啥，也许应该改成更常见的入点概念。顺便，可以并入Segment?
+                          private val segToOrigin: Map[Id, TimeAt], //TODO:很多人似乎没法理解这是啥，也许应该改成更常见的入点概念。顺便，可以并入Segment?
                           private val transitions: Track.TransitionIndex) extends Serializable with Iterable[Id] {
 
   private def isBlock(id: Id): Boolean = id == Id.noId()
@@ -35,8 +35,8 @@ case class Track private (index: Int,
     def interval: Interval = e match {
       case s: Segment => s.id.interval
       case Gap(before, after) =>
-        val lo = before.map(id => id.interval.hi).getOrElse(Instant.Zero)
-        val hi = after.map(id => id.interval.lo).getOrElse(Instant.MaxValue)
+        val lo = before.map(id => id.interval.hi).getOrElse(TimeAt.Zero)
+        val hi = after.map(id => id.interval.lo).getOrElse(TimeAt.Inf)
         lo ~~ hi
     }
 
@@ -47,9 +47,9 @@ case class Track private (index: Int,
     }
 
   /** 片段的 0 秒在时间轴中的位置。 */
-  def getOrigin(segment: Segment): Instant = getOrigin(segment.id)
+  def getOrigin(segment: Segment): TimeAt = getOrigin(segment.id)
 
-  def getOrigin(id: Id): Instant = segment(id) match {
+  def getOrigin(id: Id): TimeAt = segment(id) match {
     case _: Clip =>
       require(segToOrigin.contains(id))
       segToOrigin(id)
@@ -61,7 +61,7 @@ case class Track private (index: Int,
 
   def contains(id: Id): Boolean = layout.containsValue(id)
 
-  def length: Instant = intervalToSeg.last._1.hi
+  def length: TimeAt = intervalToSeg.last._1.hi
 
   /** 按起点顺序的下一个内容片段。 */
   private[timeline] def nextContent(c: Content): Option[Content] = contentAtOrAfter(c.id.interval.lo + 1.micros, Set.empty)
@@ -83,7 +83,7 @@ case class Track private (index: Int,
     transitions.get(c.id).filter(id => contains(id)).map(transitionOf)
 
   /** 带有后接转场的片段，其后接转场的起点。 */
-  def soloEndOf(segment: Segment): Instant = segment match {
+  def soloEndOf(segment: Segment): TimeAt = segment match {
     case c: Content =>
       val r = c.id.interval
       placedTransitionAfter(c) match {
@@ -101,7 +101,7 @@ case class Track private (index: Int,
       }
     }
 
-  protected[timeline] def add(c: Content, r: Interval, origin: Instant)(using ids: IdSource): Track =
+  protected[timeline] def add(c: Content, r: Interval, origin: TimeAt)(using ids: IdSource): Track =
     if (canPlaceAt(c, r)) put(c, r, origin).syncAround(c) else this
 
   /** 用同 Id 的新片段值替换现有片段，布局与 origin 不变。 */
@@ -109,7 +109,7 @@ case class Track private (index: Int,
     if (!contains(segment.id)) this else put(segment, segment.id.interval, getOrigin(segment.id))
   }
 
-  private def put(element: Segment, r: Interval, origin: Instant): Track = {
+  private def put(element: Segment, r: Interval, origin: TimeAt): Track = {
     val id = element.id
     val origins = element match {
       case _: Clip => segToOrigin.updated(id, origin)
@@ -149,7 +149,7 @@ case class Track private (index: Int,
   }
 
   /** 起点小于 time 的最后一个内容片段，跳过 skip 里的条目。 */
-  private def contentBefore(time: Instant, skip: Set[Id]): Option[Content] = {
+  private def contentBefore(time: TimeAt, skip: Set[Id]): Option[Content] = {
     var bound = Interval.singleton(time)
     var entry = intervalToSeg.rangeUntil(bound).lastOption
     while (entry.isDefined) {
@@ -168,7 +168,7 @@ case class Track private (index: Int,
   }
 
   /** 起点不小于 time 的第一个内容片段，跳过 skip 里的条目。 */
-  private def contentAtOrAfter(time: Instant, skip: Set[Id]): Option[Content] = {
+  private def contentAtOrAfter(time: TimeAt, skip: Set[Id]): Option[Content] = {
     intervalToSeg.rangeFrom(Interval.singleton(time)).iterator
       .map(_._2)
       .filter(id => !isBlock(id) && !skip.contains(id))
@@ -288,7 +288,7 @@ case class Track private (index: Int,
   }
 
   /** 在 time 处把内容片段一分为二。 */
-  protected[timeline] def split(time: Instant)(using ids: IdSource): Track = {
+  protected[timeline] def split(time: TimeAt)(using ids: IdSource): Track = {
     segmentAt(time) match {
       case Some(id) =>
         segment(id) match {
@@ -312,7 +312,7 @@ case class Track private (index: Int,
   }
 
   /** 裁切一组片段的起始边缘（各自终点不变）。 */
-  protected[timeline] def setStart(ids: Iterable[Id], deltaTime: Timespan)(using source: IdSource): Track = {
+  protected[timeline] def setStart(ids: Iterable[Id], deltaTime: Duration)(using source: IdSource): Track = {
     var t = this
     for (id <- ids) {
       if (t.contains(id)) t = t.setStart(id, deltaTime)
@@ -320,13 +320,13 @@ case class Track private (index: Int,
     t
   }
 
-  protected[timeline] def setStart(id: Id, deltaTime: Timespan)(using ids: IdSource): Track = segment(id) match {
+  protected[timeline] def setStart(id: Id, deltaTime: Duration)(using ids: IdSource): Track = segment(id) match {
     case t: Transition => setTransitionStart(t, deltaTime)
     case c: Content => setContentStart(c, deltaTime)
   }
 
   /** 裁切一组片段的结束边缘（各自起点不变）。 */
-  protected[timeline] def setEnd(ids: Iterable[Id], deltaTime: Timespan)(using source: IdSource): Track = {
+  protected[timeline] def setEnd(ids: Iterable[Id], deltaTime: Duration)(using source: IdSource): Track = {
     var t = this
     for (id <- ids) {
       if (t.contains(id)) t = t.setEnd(id, deltaTime)
@@ -334,12 +334,12 @@ case class Track private (index: Int,
     t
   }
 
-  protected[timeline] def setEnd(id: Id, deltaTime: Timespan)(using ids: IdSource): Track = segment(id) match {
+  protected[timeline] def setEnd(id: Id, deltaTime: Duration)(using ids: IdSource): Track = segment(id) match {
     case t: Transition => setTransitionEnd(t, deltaTime)
     case c: Content => setContentEnd(c, deltaTime)
   }
 
-  private def setContentStart(c: Content, deltaTime: Timespan)(using ids: IdSource): Track = {
+  private def setContentStart(c: Content, deltaTime: Duration)(using ids: IdSource): Track = {
     val r = c.id.interval
     val lower = startLower(c)
     val upper = startUpper(c)
@@ -349,7 +349,7 @@ case class Track private (index: Int,
     put(c, target ~~ r.hi, getOrigin(c)).syncAround(c)
   }
 
-  private def setContentEnd(c: Content, deltaTime: Timespan)(using ids: IdSource): Track = {
+  private def setContentEnd(c: Content, deltaTime: Duration)(using ids: IdSource): Track = {
     val r = c.id.interval
     val lower = endLower(c)
     val upper = endUpper(c)
@@ -359,19 +359,19 @@ case class Track private (index: Int,
     put(c, r.lo ~~ target, getOrigin(c)).syncAround(c)
   }
 
-  private def setTransitionStart(t: Transition, deltaTime: Timespan)(using ids: IdSource): Track = transitionSides(t) match {
+  private def setTransitionStart(t: Transition, deltaTime: Duration)(using ids: IdSource): Track = transitionSides(t) match {
     case Some((_, right)) => setContentStart(right, deltaTime)
     case None => this
   }
 
-  private def setTransitionEnd(t: Transition, deltaTime: Timespan)(using ids: IdSource): Track = transitionSides(t) match {
+  private def setTransitionEnd(t: Transition, deltaTime: Duration)(using ids: IdSource): Track = transitionSides(t) match {
     case Some((left, _)) => setContentEnd(left, deltaTime)
     case None => this
   }
 
-  private def startLower(c: Content): Instant = {
+  private def startLower(c: Content): TimeAt = {
     val r = c.id.interval
-    var lower = Instant.Zero.max(minStartOf(c))
+    var lower = TimeAt.Zero.max(minStartOf(c))
     prevContent(c) match {
       case Some(p) =>
         val pr = p.id.interval
@@ -383,7 +383,7 @@ case class Track private (index: Int,
     lower
   }
 
-  private def startUpper(c: Content): Instant = {
+  private def startUpper(c: Content): TimeAt = {
     val r = c.id.interval
     var upper = r.hi - 1.micros
     nextContent(c).foreach { n =>
@@ -395,7 +395,7 @@ case class Track private (index: Int,
     upper
   }
 
-  private def endLower(c: Content): Instant = {
+  private def endLower(c: Content): TimeAt = {
     val r = c.id.interval
     var lower = r.lo + 1.micros
     prevContent(c).foreach { p =>
@@ -407,7 +407,7 @@ case class Track private (index: Int,
     lower
   }
 
-  private def endUpper(c: Content): Instant = {
+  private def endUpper(c: Content): TimeAt = {
     val r = c.id.interval
     var upper = maxEndOf(c)
     nextContent(c).foreach { n =>
@@ -428,8 +428,8 @@ case class Track private (index: Int,
   }
 
   /** 整条转场刚性平移，转场宽度不变。 */
-  protected[timeline] def shiftTransition(t: Transition, delta: Timespan)(using ids: IdSource): Track = {
-    if (delta == Timespan.Zero || !contains(t)) return this
+  protected[timeline] def shiftTransition(t: Transition, delta: Duration)(using ids: IdSource): Track = {
+    if (delta == 0.micros || !contains(t)) return this
     val sides = transitionSides(t)
     if (sides.isEmpty) return this
     val (left, right) = sides.get
@@ -443,14 +443,14 @@ case class Track private (index: Int,
     nextContent(right).foreach(rn => maxShift = maxShift.min((rn.id.interval.lo - 1.micros) - rr.lo))
     if (minShift > maxShift) return this
     val applied = delta.max(minShift).min(maxShift)
-    if (applied == Timespan.Zero) return this
+    if (applied == 0.micros) return this
     put(left, lr.lo ~~ (lr.hi + applied), getOrigin(left))
       .put(right, (rr.lo + applied) ~~ rr.hi, getOrigin(right))
       .syncAround(left)
   }
 
   private def derived(layout: Track.Layout,
-                      segToOrigin: Map[Id, Instant],
+                      segToOrigin: Map[Id, TimeAt],
                       segments: Map[Id, Segment]): Track =
     new Track(index, segments, layout, segToOrigin, transitions)
 
@@ -465,7 +465,7 @@ case class Track private (index: Int,
     intersectingEntries(intervalToSeg, interval).forall { case (_, id) => ignore.contains(id) }
   }
 
-  protected[timeline] def startLimit(ids: Iterable[Id], forward: Boolean): Timespan = {
+  protected[timeline] def startLimit(ids: Iterable[Id], forward: Boolean): Duration = {
     val offsets = ids.iterator
       .filter(id => contains(id))
       .map { id =>
@@ -474,10 +474,10 @@ case class Track private (index: Int,
           case c: Content => startLimit(c, forward)
         }
       }
-    if (forward) offsets.minOption.getOrElse(Timespan.MaxValue) else offsets.maxOption.getOrElse(Timespan.MinValue)
+    if (forward) offsets.minOption.getOrElse(Duration.Inf) else offsets.maxOption.getOrElse(Duration.NegInf)
   }
 
-  protected[timeline] def endLimit(ids: Iterable[Id], forward: Boolean): Timespan = {
+  protected[timeline] def endLimit(ids: Iterable[Id], forward: Boolean): Duration = {
     val offsets = ids.iterator
       .filter(id => contains(id))
       .map { id =>
@@ -486,39 +486,39 @@ case class Track private (index: Int,
           case c: Content => endLimit(c, forward)
         }
       }
-    if (forward) offsets.minOption.getOrElse(Timespan.MaxValue) else offsets.maxOption.getOrElse(Timespan.MinValue)
+    if (forward) offsets.minOption.getOrElse(Duration.Inf) else offsets.maxOption.getOrElse(Duration.NegInf)
   }
 
-  private def startLimit(c: Content, forward: Boolean): Timespan = {
+  private def startLimit(c: Content, forward: Boolean): Duration = {
     val r = c.id.interval
-    if (forward) (startUpper(c) - r.lo).max(Timespan.Zero) else (startLower(c) - r.lo).min(Timespan.Zero)
+    if (forward) (startUpper(c) - r.lo).max(0.micros) else (startLower(c) - r.lo).min(0.micros)
   }
 
-  private def endLimit(c: Content, forward: Boolean): Timespan = {
+  private def endLimit(c: Content, forward: Boolean): Duration = {
     val r = c.id.interval
-    if (forward) (endUpper(c) - r.hi).max(Timespan.Zero) else (endLower(c) - r.hi).min(Timespan.Zero)
+    if (forward) (endUpper(c) - r.hi).max(0.micros) else (endLower(c) - r.hi).min(0.micros)
   }
 
-  private def startLimit(t: Transition, forward: Boolean): Timespan =
-    transitionSides(t).map(s => startLimit(s._2, forward)).getOrElse(Timespan.Zero)
+  private def startLimit(t: Transition, forward: Boolean): Duration =
+    transitionSides(t).map(s => startLimit(s._2, forward)).getOrElse(0.micros)
 
-  private def endLimit(t: Transition, forward: Boolean): Timespan =
-    transitionSides(t).map(s => endLimit(s._1, forward)).getOrElse(Timespan.Zero)
+  private def endLimit(t: Transition, forward: Boolean): Duration =
+    transitionSides(t).map(s => endLimit(s._1, forward)).getOrElse(0.micros)
 
   /** 素材起点。 */
-  private def minStartOf(segment: Segment): Instant = segment match {
-    case _: Clip => Instant.Zero.max(getOrigin(segment))
-    case _ => Instant.Zero
+  private def minStartOf(segment: Segment): TimeAt = segment match {
+    case _: Clip => TimeAt.Zero.max(getOrigin(segment))
+    case _ => TimeAt.Zero
   }
 
   /** 素材终点。 */
-  private def maxEndOf(segment: Segment): Instant = segment match {
+  private def maxEndOf(segment: Segment): TimeAt = segment match {
     case c: Clip => getOrigin(c) + c.getDuration
-    case _ => Instant.MaxValue
+    case _ => TimeAt.Inf
   }
 
-  protected[timeline] def moveLimit(ids: Iterable[Id], forward: Boolean)(using source: IdSource): Timespan = {
-    val noBlock: Timespan = if (forward) Timespan.MaxValue else Timespan.MinValue
+  protected[timeline] def moveLimit(ids: Iterable[Id], forward: Boolean)(using source: IdSource): Duration = {
+    val noBlock: Duration = if (forward) Duration.Inf else Duration.NegInf
     val moving: Set[Id] = ids.toSet
     lazy val bare: Track = removeAll(moving)
     val offsets = moving.iterator
@@ -539,9 +539,9 @@ case class Track private (index: Int,
     if (forward) offsets.minOption.getOrElse(noBlock) else offsets.maxOption.getOrElse(noBlock)
   }
 
-  private def moveLimit(c: Content, r: Interval, moving: Set[Id], forward: Boolean): Timespan = {
+  private def moveLimit(c: Content, r: Interval, moving: Set[Id], forward: Boolean): Duration = {
     if (forward) {
-      var bound = Timespan.MaxValue
+      var bound = Duration.Inf
       nextContent(c).foreach { n =>
         val nr = n.id.interval
         if (!moving.contains(n.id)) {
@@ -550,9 +550,9 @@ case class Track private (index: Int,
         }
         nextContent(n).foreach(nn => if (!moving.contains(nn.id)) bound = bound.min(nn.id.interval.lo - r.hi))
       }
-      bound.max(Timespan.Zero)
+      bound.max(0.micros)
     } else {
-      var bound = Instant.Zero - r.lo
+      var bound = TimeAt.Zero - r.lo
       prevContent(c).foreach { p =>
         val pr = p.id.interval
         if (!moving.contains(p.id)) {
@@ -563,12 +563,12 @@ case class Track private (index: Int,
         }
         prevContent(p).foreach(pp => if (!moving.contains(pp.id)) bound = bound.max(pp.id.interval.hi - r.lo))
       }
-      bound.min(Timespan.Zero)
+      bound.min(0.micros)
     }
   }
 
   private def moveLimit(leftId: Id, rightId: Id, lr: Interval, rr: Interval,
-                        hiCap: Instant, loCap: Instant, forward: Boolean): Timespan = {
+                        hiCap: TimeAt, loCap: TimeAt, forward: Boolean): Duration = {
     def skip(id: Id): Boolean = id == leftId || id == rightId
     if (forward) {
       var bound = hiCap - lr.hi
@@ -577,7 +577,7 @@ case class Track private (index: Int,
         .map(segment)
         .collectFirst { case x: Content => x }
       n.foreach(x => bound = bound.min(x.id.interval.lo - rr.hi))
-      bound.max(Timespan.Zero)
+      bound.max(0.micros)
     } else {
       var bound = (loCap - rr.lo).max((lr.lo + 1.micros) - lr.hi)
       val p = intervalToSeg.rangeUntil(Interval.singleton(lr.lo)).iterator.map(_._2)
@@ -586,19 +586,19 @@ case class Track private (index: Int,
         .collect { case x: Content => x }
         .toSeq.lastOption
       p.foreach(x => bound = bound.max(x.id.interval.hi - lr.lo))
-      bound.min(Timespan.Zero)
+      bound.min(0.micros)
     }
   }
 
   /** 包含 time 的条目。 */
-  def get(time: Instant): Element = segmentAt(time).map(segment).getOrElse(
+  def get(time: TimeAt): Element = segmentAt(time).map(segment).getOrElse(
     Gap(contentBefore(time, Set.empty).map(_.id), contentAtOrAfter(time, Set.empty).map(_.id)))
 
   /** time 所在条目（片段、转场或空隙）的区间。 */
-  def intervalAt(time: Instant): Interval = get(time).interval
+  def intervalAt(time: TimeAt): Interval = get(time).interval
 
   /** time 是否落在某个内容片段的区间内部，即能否在此分割。 */
-  def canSplit(time: Instant): Boolean = segmentAt(time) match {
+  def canSplit(time: TimeAt): Boolean = segmentAt(time) match {
     case Some(id) =>
       segment(id) match {
         case _: Content =>
@@ -610,11 +610,11 @@ case class Track private (index: Int,
   }
 
   /** 起点不小于 time 的首个片段。 */
-  private[timeline] def sourceAtOrAfter(time: Instant): Option[Segment] =
+  private[timeline] def sourceAtOrAfter(time: TimeAt): Option[Segment] =
     intervalToSeg.rangeFrom(Interval.singleton(time)).iterator.map(_._2).nextOption().map(segment)
 
   /** 起点小于 time 的最后一个片段。 */
-  private[timeline] def sourceBefore(time: Instant): Option[Segment] =
+  private[timeline] def sourceBefore(time: TimeAt): Option[Segment] =
     lastBefore(intervalToSeg, time).map(_._2).map(segment)
 
   /** 与 interval 有公共点的用户片段，按区间升序。 */
@@ -623,7 +623,7 @@ case class Track private (index: Int,
   }
 
   /** 生成片段在绝对时间 time 的帧。片段值可能已被替换，按 Id 取当前值。 */
-  def frameAt(s: Segment, time: Instant): Product = {
+  def frameAt(s: Segment, time: TimeAt): Product = {
     val current = segment(s.id)
     val relative = time - getOrigin(s.id)
     val f = EvalClock.withTime(time, relative) {
@@ -633,7 +633,7 @@ case class Track private (index: Int,
   }
 
   /** 把片段同步到绝对时间 time。片段值可能已被替换，按 Id 取当前值。 */
-  def syncAt(s: Segment, time: Instant): Unit = {
+  def syncAt(s: Segment, time: TimeAt): Unit = {
     segment(s.id).sync(time - getOrigin(s.id), this)
   }
 
@@ -656,9 +656,9 @@ case class Track private (index: Int,
   }
 
   /** 包含 time 的片段。 */
-  private def segmentAt(time: Instant): Option[Id] = {
+  private def segmentAt(time: TimeAt): Option[Id] = {
     var best: Option[Id] = None
-    var bestLen = Timespan.MaxValue
+    var bestLen = Duration.Inf
     var current = lastAtOrBefore(Interval.upTo(time))
     while (current.isDefined) {
       val (r, id) = current.get
@@ -682,7 +682,7 @@ case class Track private (index: Int,
     }
   }
 
-  private def lastBefore(bt: immutable.TreeMap[Interval, Id], time: Instant): Option[(Interval, Id)] =
+  private def lastBefore(bt: immutable.TreeMap[Interval, Id], time: TimeAt): Option[(Interval, Id)] =
     bt.maxBefore(Interval.singleton(time))
 
   /** 键不大于 bound 的最后一个条目。 */
@@ -702,14 +702,14 @@ object Track {
   private[timeline] def apply(index: Int): Track = {
     val blockSegment: Segment = new Boundless(Id.noId(), new BlockSource)
     val layout = BiMap(TreeMap.empty[Interval, Id], Map.empty[Id, Interval])
-      .updated(Instant.MinValue ~~ Instant.Zero, Id.noId())
+      .updated(TimeAt.NegInf ~~ TimeAt.Zero, Id.noId())
     new Track(index, Map(Id.noId() -> blockSegment), layout,
-      Map.empty[Id, Instant],
+      Map.empty[Id, TimeAt],
       BiMap(Map.empty[Id, Id], Map.empty[Id, Id]))
   }
 
-  private def timeText(time: Instant): String = {
-    if (time == Instant.MaxValue) "∞" else time.value.toString
+  private def timeText(time: TimeAt): String = {
+    if (time == TimeAt.Inf) "∞" else time.value.toString
   }
 
 }

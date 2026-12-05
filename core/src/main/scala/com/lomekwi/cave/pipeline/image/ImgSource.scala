@@ -8,7 +8,8 @@ import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph}
 import com.lomekwi.cave.resource.media.ImgRes
-import com.lomekwi.cave.timeline.{Segment, Timespan, Track}
+import com.lomekwi.cave.timeline.{Segment, Duration, Track}
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlImgSegmentActor, TlSegmentActor}
 
 import java.util.concurrent.CountDownLatch
@@ -30,11 +31,11 @@ class ImgSource(val imgRes: ImgRes) extends Source[Img] {
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(widthOut, heightOut)
 
-  override def sync(time: Timespan, track: Track, segment: Segment): Unit = {
+  override def sync(time: Duration, track: Track, segment: Segment): Unit = {
     imgRes.sync(segment, time)
   }
 
-  override protected def produce(time: Timespan, track: Track, segment: Segment): Img = {
+  override protected def produce(time: Duration, track: Track, segment: Segment): Img = {
     if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
@@ -67,16 +68,16 @@ class ImgSource(val imgRes: ImgRes) extends Source[Img] {
     product
   }
 
-  override def getLengthPerExportFrame: Timespan = {
+  override def getLengthPerExportFrame: Duration = {
     imgRes.frameLength
   }
 
-  override def getDuration: Timespan = {
-    Timespan.MaxValue
+  override def getDuration: Duration = {
+    Duration.Inf
   }
 
-  override def getDefaultDuration: Option[Timespan] = {
-    Some(Timespan.SECOND * 5)
+  override def getDefaultDuration: Option[Duration] = {
+    Some(1.seconds * 5)
   }
 
   override def displayName: String = {

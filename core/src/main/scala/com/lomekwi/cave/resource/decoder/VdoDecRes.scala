@@ -1,6 +1,7 @@
 package com.lomekwi.cave.resource.decoder
 
-import com.lomekwi.cave.timeline.Timespan
+import com.lomekwi.cave.timeline.Duration
+import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
@@ -64,11 +65,11 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
     grabber.getVideoCodec
   }
 
-  override def lengthPerFrame: Timespan = {
+  override def lengthPerFrame: Duration = {
     if (!initialized) {
       throw new IllegalStateException("Not initialized")
     }
-    Timespan(Math.round(Timespan.SECOND.value / grabber.getFrameRate))
+    Math.round(1.seconds.value / grabber.getFrameRate).micros
   }
 
   override protected def configure(): Unit = {
@@ -80,7 +81,7 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
     super.close()
   }
 
-  override def sync(time: Timespan): Unit = {
+  override def sync(time: Duration): Unit = {
     if (!initialized) {
       start()
     }
@@ -88,11 +89,11 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
     val validTime = toValidTime(time)
     val diff = validTime - getLastFrameTime
 
-    if (diff < Timespan.Zero || diff > lengthPerFrame * 2) {
+    if (diff < 0.micros || diff > lengthPerFrame * 2) {
       seek(validTime)
       bufferedPixels = null
     }
-    Gdx.app.debug(("视频解码".in(Zh) | "Video Decode".in(En)).str(), hashCode().toString + ("同步到".in(Zh) | "Synchronized to ".in(En)).str() + (validTime / Timespan.SECOND).toString + ("秒".in(Zh) | "s".in(En)).str())
+    Gdx.app.debug(("视频解码".in(Zh) | "Video Decode".in(En)).str(), hashCode().toString + ("同步到".in(Zh) | "Synchronized to ".in(En)).str() + (validTime / 1.seconds).toString + ("秒".in(Zh) | "s".in(En)).str())
   }
 
   /**
@@ -101,7 +102,7 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
    * @param time  目标时间
    * @param product 要更新的帧对象
    */
-  override def get(time: Timespan, product: Img): Unit = {
+  override def get(time: Duration, product: Img): Unit = {
     if (!initialized) {
       start()
     }
@@ -130,7 +131,7 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
     }
   }
 
-  override def seek(time: Timespan): Unit = {
+  override def seek(time: Duration): Unit = {
     grabber.setVideoTimestamp(time.value)
   }
 }
