@@ -3,7 +3,6 @@ package com.lomekwi.cave.pipeline.audio
 import com.lomekwi.cave.app.AppAudioOut
 import com.lomekwi.cave.pipeline.Source
 import com.lomekwi.cave.pipeline.TransitionSource
-import com.lomekwi.cave.resource.decoder.AudDecRes
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
@@ -23,7 +22,7 @@ class AudCrossfadeSource(from: Source[? <: Aud], to: Source[? <: Aud])
       else product
     val samples =
       if (result.samples == null) {
-        val s = new Array[Float](AudDecRes.FRAME_SIZE)
+        val s = new Array[Float](Aud.SIZE)
         result.samples = s
         s
       } else result.samples

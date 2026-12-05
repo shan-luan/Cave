@@ -4,7 +4,6 @@ import com.lomekwi.cave.app.AppAudioOut
 import com.lomekwi.cave.pipeline.{Source, TransitionSource}
 import com.lomekwi.cave.pipeline.audio.{AudCrossfadeSource, Aud}
 import com.lomekwi.cave.project.{TestIds, TestProject}
-import com.lomekwi.cave.resource.decoder.AudDecRes
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 import com.lomekwi.cave.timeline.Duration.*
 
@@ -27,7 +26,7 @@ class AudTransitionTrackTest extends GdxTestBase {
       if (product == null) {
         product = new Aud(AppAudioOut.SAMPLE_RATE)
       }
-      product.samples = Array.fill(AudDecRes.FRAME_SIZE)(fill)
+      product.samples = Array.fill(Aud.SIZE)(fill)
       product
     }
 

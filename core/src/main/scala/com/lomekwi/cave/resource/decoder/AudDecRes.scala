@@ -13,10 +13,10 @@ import java.util
 import scala.annotation.tailrec
 
 class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
-  import AudDecRes.*
+  import Aud.*
 
-  private final val sampleBuf: Array[Float] = new Array[Float](FRAME_SIZE * 8)
-  private final val output: Array[Float] = new Array[Float](FRAME_SIZE)
+  private final val sampleBuf: Array[Float] = new Array[Float](SIZE * 8)
+  private final val output: Array[Float] = new Array[Float](SIZE)
   private var bufLen: Int = 0
 
   override def grab(): Frame = {
@@ -64,7 +64,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
     util.Arrays.fill(output, 0f)
 
     if (bufLen > 0) {
-      val toCopy = Math.min(bufLen, FRAME_SIZE)
+      val toCopy = Math.min(bufLen, SIZE)
       System.arraycopy(sampleBuf, 0, output, 0, toCopy)
       written = toCopy
       if (toCopy < bufLen) {
@@ -85,13 +85,13 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
         if (f.timestamp.micros + lengthPerFrame >= time) {
           val sb = f.samples(0).asInstanceOf[FloatBuffer]
           val remaining = sb.remaining()
-          if (remaining <= FRAME_SIZE) {
+          if (remaining <= SIZE) {
             sb.get(output, 0, remaining)
             written = remaining
           } else {
-            sb.get(output, 0, FRAME_SIZE)
-            written = FRAME_SIZE
-            val excess = remaining - FRAME_SIZE
+            sb.get(output, 0, SIZE)
+            written = SIZE
+            val excess = remaining - SIZE
             sb.get(sampleBuf, 0, excess)
             bufLen = excess
           }
@@ -102,7 +102,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
     }
 
     var filling = true
-    while (written < FRAME_SIZE && filling) {
+    while (written < SIZE && filling) {
       val f = grab()
       if (f == null || f.samples == null || f.samples.length == 0) {
         if (written == 0) {
@@ -113,14 +113,14 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
       } else {
         val sb = f.samples(0).asInstanceOf[FloatBuffer]
         val remaining = sb.remaining()
-        val need = FRAME_SIZE - written
+        val need = SIZE - written
 
         if (remaining <= need) {
           sb.get(output, written, remaining)
           written += remaining
         } else {
           sb.get(output, written, need)
-          written = FRAME_SIZE
+          written = SIZE
           val excess = remaining - need
           sb.get(sampleBuf, 0, excess)
           bufLen = excess
@@ -152,10 +152,6 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
   }
 
   override def lengthPerFrame: Duration = {
-    (FRAME_SIZE / 2 * 1.seconds.value / 44100).micros
+    (SIZE / 2 * 1.seconds.value / 44100).micros
   }
-}
-
-object AudDecRes {
-  val FRAME_SIZE = 1024
 }

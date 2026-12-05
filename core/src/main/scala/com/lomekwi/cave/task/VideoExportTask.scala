@@ -14,7 +14,6 @@ import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.pipeline.audio.Aud
 import com.lomekwi.cave.pipeline.image.Renderable
 import com.lomekwi.cave.project.Project
-import com.lomekwi.cave.resource.decoder.AudDecRes
 import com.lomekwi.cave.timeline.{Gap, TimeAt, Segment, Timeline, Duration, Track}
 import com.lomekwi.cave.timeline.Duration.*
 
@@ -198,7 +197,7 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
 }
 
 object VideoExportTask {
-  private val AUDIO_FRAME_SIZE = AudDecRes.FRAME_SIZE
+  private val AUDIO_FRAME_SIZE = Aud.SIZE
   private val AUDIO_SAMPLE_RATE = 44100
   private val AUDIO_CHANNELS = 2
   private val AUDIO_FRAME_DURATION: Duration = (AUDIO_FRAME_SIZE.toLong * 1.seconds.value / AUDIO_SAMPLE_RATE / AUDIO_CHANNELS).micros

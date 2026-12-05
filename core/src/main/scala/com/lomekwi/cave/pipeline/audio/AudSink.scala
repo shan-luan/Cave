@@ -3,7 +3,6 @@ package com.lomekwi.cave.pipeline.audio
 import com.google.common.eventbus.Subscribe
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.project.{ProjectBackgroundedEvent, ProjectSession, ProjectFrontedEvent}
-import com.lomekwi.cave.resource.decoder.AudDecRes
 
 import java.util
 import java.util.concurrent.{Future, LinkedBlockingQueue, TimeUnit}
@@ -49,7 +48,7 @@ class AudSink(private val session: ProjectSession) {
 object AudSink {
   private[audio] class AudMixer(private val session: ProjectSession) extends Runnable {
     private final val products: LinkedBlockingQueue[Aud] = new LinkedBlockingQueue[Aud]()
-    private final val output: Array[Float] = new Array[Float](AudDecRes.FRAME_SIZE)
+    private final val output: Array[Float] = new Array[Float](Aud.SIZE)
     @volatile private var stopped: Boolean = false
 
     def stop(): Unit = {

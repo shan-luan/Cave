@@ -1,7 +1,6 @@
 package com.lomekwi.cave.pipeline.audio
 
 import com.lomekwi.cave.app.AppAudioOut
-import com.lomekwi.cave.resource.decoder.AudDecRes
 
 /**
  * 声音叠化转场混合行为的测试。
@@ -10,7 +9,7 @@ class AudCrossfadeSourceTest extends munit.FunSuite {
 
   private def audProduct(fill: Float): Aud = {
     val f = new Aud(AppAudioOut.SAMPLE_RATE)
-    f.samples = Array.fill(AudDecRes.FRAME_SIZE)(fill)
+    f.samples = Array.fill(Aud.SIZE)(fill)
     f
   }
 
@@ -25,7 +24,7 @@ class AudCrossfadeSourceTest extends munit.FunSuite {
     val atQuarter = source.mix(0, a, b, 0.25f)
     val quarterExpected = 0.5f * math.cos(0.25f * math.Pi / 2).toFloat - 0.25f * math.sin(0.25f * math.Pi / 2).toFloat
     assertEqualsFloat(atQuarter.samples(0), quarterExpected, 1e-5f)
-    assertEqualsFloat(atQuarter.samples(AudDecRes.FRAME_SIZE - 1), quarterExpected, 1e-5f)
+    assertEqualsFloat(atQuarter.samples(Aud.SIZE - 1), quarterExpected, 1e-5f)
 
     val atHalf = source.mix(0, a, b, 0.5f)
     assertEqualsFloat(atHalf.samples(0), (0.5f - 0.25f) * math.sqrt(2f).toFloat / 2f, 1e-5f)
