@@ -35,7 +35,7 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(widthOut, heightOut, durationOut)
 
   override def sync(time: Duration, track: Track, segment: Segment): Unit = {
-    vdoRes.sync(segment, time)
+    vdoRes.sync(java.lang.Long.valueOf(segment.id.value), time)
   }
 
   override protected def produce(time: Duration, track: Track, segment: Segment): Img = {
@@ -61,7 +61,7 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
       }
     }
     try {
-      vdoRes.get(segment, time, product)
+      vdoRes.get(java.lang.Long.valueOf(segment.id.value), time, product)
     } catch {
       case e: Exception =>
         throw new RuntimeException(e)

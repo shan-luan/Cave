@@ -17,7 +17,7 @@ class AudSource(val audRes: AudRes) extends Source[Aud] {
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(durationOut)
 
   override def sync(time: Duration, track: Track, segment: Segment): Unit = {
-    audRes.sync(segment, time)
+    audRes.sync(java.lang.Long.valueOf(segment.id.value), time)
   }
 
   override protected def produce(time: Duration, track: Track, segment: Segment): Aud = {
@@ -26,7 +26,7 @@ class AudSource(val audRes: AudRes) extends Source[Aud] {
     }
 
     try {
-      audRes.get(segment, time, product)
+      audRes.get(java.lang.Long.valueOf(segment.id.value), time, product)
       if (product.samples == null) null else product
     } catch {
       case e: Exception =>
