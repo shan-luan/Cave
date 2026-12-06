@@ -9,6 +9,7 @@ import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.selection.Selectable
 import com.lomekwi.cave.pipeline.{Filter, Node}
 import com.lomekwi.cave.pipeline.image.{TransNode, Transform, Transformable}
+import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.playback.RefreshRequestEvent
 import com.lomekwi.cave.task.ExportOptionsSet
 import com.lomekwi.cave.project.{Id, ProducedAt, ProjectSession}
@@ -931,14 +932,14 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
     }
   }
 
-  private def transValue(segment: Segment, port: Node.InPort[Double]): Double = {
-    segment.defaultOf(port).asInstanceOf[Double]
+  private def transValue(segment: Segment, port: Node.InPort[Num]): Double = {
+    segment.defaultOf(port).asInstanceOf[Num].value
   }
 
-  private def setTransValue(segment: Segment, port: Node.InPort[Double], value: Double): Unit = {
+  private def setTransValue(segment: Segment, port: Node.InPort[Num], value: Double): Unit = {
     if (segment != null) {
       val c = App.root.getFrontendSession
-      if (c != null) c.updateSegment(segment.id)(_.setFilterDefault(port, value))
+      if (c != null) c.updateSegment(segment.id)(_.setFilterDefault(port, Num(value)))
     }
   }
 

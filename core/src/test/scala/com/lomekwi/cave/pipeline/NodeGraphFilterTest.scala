@@ -41,7 +41,7 @@ class NodeGraphFilterTest extends munit.FunSuite {
   test("图输入把帧转发给内部滤镜") {
     val add = new AddFilter(5.0)
     val base = NodeGraphFilter()
-    val sinkIn = sink(base).in.asInstanceOf[Node.InPort[Object]]
+    val sinkIn = sink(base).in
     val edited = base.innerNodes
       .add(add)
       .link(add.filterIn, graphIn(base).out)
@@ -55,7 +55,7 @@ class NodeGraphFilterTest extends munit.FunSuite {
   test("序列化往返保留图输入") {
     val base = NodeGraphFilter()
     val add = new AddFilter(5.0)
-    val sinkIn = sink(base).in.asInstanceOf[Node.InPort[Object]]
+    val sinkIn = sink(base).in
     val edited = base.innerNodes
       .add(add)
       .link(add.filterIn, graphIn(base).out)

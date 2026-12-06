@@ -6,7 +6,6 @@ import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
 import java.util.regex.{Pattern, PatternSyntaxException}
-
 import scala.compiletime.uninitialized
 
 /**
@@ -14,12 +13,11 @@ import scala.compiletime.uninitialized
  */
 @SerialVersionUID(1L)
 class TextFilter extends Filter[Text] {
-  private[text] final val regexIn: Node.InPort[String] = new Node.InPort[String](("正则".in(Zh) | "Regex".in(En)).str(), "", classOf[String])
-  private[text] final val replaceIn: Node.InPort[String] = new Node.InPort[String](("替换".in(Zh) | "Replace".in(En)).str(), "", classOf[String])
+  private[text] final val regexIn: Node.InPort[Text] = new Node.InPort[Text](("正则".in(Zh) | "Regex".in(En)).str(), Text(""), classOf[Text])
+  private[text] final val replaceIn: Node.InPort[Text] = new Node.InPort[Text](("替换".in(Zh) | "Replace".in(En)).str(), Text(""), classOf[Text])
 
   @transient private var compiled: Pattern = uninitialized
   @transient private var compiledFrom: String = uninitialized
-  @transient private var filtered: Text = uninitialized
 
   override val filterIn: FilterIn = new FilterIn(("输入".in(Zh) | "Input".in(En)).str())
 
@@ -29,15 +27,14 @@ class TextFilter extends Filter[Text] {
     override def getData(context: FilterChain | NodeGraph): Text = {
       var product: Text = filterIn.getData(context)
       if (product != null) {
-        val text = product.getText
+        val text = product.text
         val regex = regexIn.getData(context)
         val replacement = replaceIn.getData(context)
         if (text != null && regex != null && replacement != null) {
           try {
-            val replaced = patternFor(regex).matcher(text).replaceAll(replacement)
-            filtered = if (filtered == null) product.setText(replaced) else filtered.setText(replaced).setFont(product.getFont)
+            val replaced = patternFor(regex.text).matcher(text).replaceAll(replacement.text)
             if (replaced != text) {
-              product = filtered
+              product = product.withText(replaced)
             }
           } catch {
             case e: PatternSyntaxException =>
@@ -59,9 +56,9 @@ class TextFilter extends Filter[Text] {
     compiled
   }
 
-  def getRegex: String = regexIn.defaultData
+  def getRegex: String = regexIn.defaultData.text
 
-  def getReplacement: String = replaceIn.defaultData
+  def getReplacement: String = replaceIn.defaultData.text
 
   override val name: String = ("文本替换".in(Zh) | "Text Replace".in(En)).str()
 }

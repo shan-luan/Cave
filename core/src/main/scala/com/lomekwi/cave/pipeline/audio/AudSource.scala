@@ -1,7 +1,7 @@
 package com.lomekwi.cave.pipeline.audio
 
 import com.lomekwi.cave.app.AppAudioOut
-import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph}
+import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph, Time}
 import com.lomekwi.cave.resource.media.AudRes
 import com.lomekwi.cave.timeline.{Segment, Duration, Track}
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlAudSegmentActor, TlSegmentActor}
@@ -10,8 +10,8 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 
 @SerialVersionUID(1L)
 class AudSource(val audRes: AudRes) extends Source[Aud] {
-  private val durationOut: Node.OutPort[Double] = new Node.OutPort[Double](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Double]) {
-    override def getData(context: FilterChain | NodeGraph): Double = getDuration.value.toDouble
+  private val durationOut: Node.OutPort[Time] = new Node.OutPort[Time](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Time]) {
+    override def getData(context: FilterChain | NodeGraph): Time = Time.fromDuration(getDuration)
   }
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(durationOut)

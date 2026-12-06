@@ -2,7 +2,6 @@ package com.lomekwi.cave.pipeline
 
 import java.io.Serializable
 
-//TODO：字段全 val 化。
 @SerialVersionUID(1L)
 abstract class Node extends Serializable {
   def inPorts: Vector[Node.InPort[?]]
@@ -23,7 +22,7 @@ object Node {
   }
 
   @SerialVersionUID(1L)
-  class InPort[T](override val name: String, val defaultData: T, constraints: Class[?]*) extends Port {
+  class InPort[T <: Product](override val name: String, val defaultData: T, constraints: Class[?]*) extends Port {
     private final val constraintSet: Set[Class[?]] = constraints.toSet
 
     def this(name: String, constraints: Class[?]*) = this(name, null.asInstanceOf[T], constraints*)
@@ -61,7 +60,7 @@ object Node {
 
 
   @SerialVersionUID(1L)
-  abstract class OutPort[T](override val name: String, portType: Class[? <: T]) extends Port {
+  abstract class OutPort[T <: Product](override val name: String, portType: Class[? <: T]) extends Port {
     def getData(context: FilterChain | NodeGraph): T
 
     def getType(context: FilterChain | NodeGraph): Class[? <: T] = portType

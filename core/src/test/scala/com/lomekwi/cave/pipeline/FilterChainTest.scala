@@ -1,5 +1,6 @@
 package com.lomekwi.cave.pipeline
 
+import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.project.{IdSource, TestIds}
 import com.lomekwi.cave.timeline.{Boundless, Segment, Duration}
 import com.lomekwi.cave.timeline.Duration.*
@@ -28,8 +29,8 @@ class FilterChainTest extends munit.FunSuite {
     segment = segment.addFilter(f1)
     segment = segment.addFilter(f2)
 
-    segment = segment.setFilterDefault(f1.delta, 1.0)
-    segment = segment.setFilterDefault(f2.delta, 2.0)
+    segment = segment.setFilterDefault(f1.delta, Num(1.0))
+    segment = segment.setFilterDefault(f2.delta, Num(2.0))
     assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 13.0, 0)
     assertEquals(segment.filters, Vector(f1, f2))
   }
@@ -43,9 +44,9 @@ class FilterChainTest extends munit.FunSuite {
     segment = segment.addFilter(c)
     segment = segment.insertFilter(1, b)
 
-    segment = segment.setFilterDefault(a.delta, 1.0)
-    segment = segment.setFilterDefault(b.delta, 2.0)
-    segment = segment.setFilterDefault(c.delta, 3.0)
+    segment = segment.setFilterDefault(a.delta, Num(1.0))
+    segment = segment.setFilterDefault(b.delta, Num(2.0))
+    segment = segment.setFilterDefault(c.delta, Num(3.0))
     assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 16.0, 0)
     assertEquals(segment.filters, Vector(a, b, c))
   }
@@ -60,8 +61,8 @@ class FilterChainTest extends munit.FunSuite {
     segment = segment.addFilter(c)
     segment = segment.removeFilter(b)
 
-    segment = segment.setFilterDefault(a.delta, 1.0)
-    segment = segment.setFilterDefault(c.delta, 2.0)
+    segment = segment.setFilterDefault(a.delta, Num(1.0))
+    segment = segment.setFilterDefault(c.delta, Num(2.0))
     assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 13.0, 0)
     assertEquals(segment.filters, Vector(a, c))
   }
@@ -76,8 +77,8 @@ class FilterChainTest extends munit.FunSuite {
     val c = new AddFilter()
     segment = segment.replaceFilter(0, c)
 
-    segment = segment.setFilterDefault(c.delta, 5.0)
-    segment = segment.setFilterDefault(b.delta, 1.0)
+    segment = segment.setFilterDefault(c.delta, Num(5.0))
+    segment = segment.setFilterDefault(b.delta, Num(1.0))
     assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[Fpable].`val`, 16.0, 0)
     assertEquals(segment.filters, Vector(c, b))
   }
@@ -111,7 +112,7 @@ class FilterChainTest extends munit.FunSuite {
     var segment: Segment = new FpCont(10)
     val f1 = new AddFilter()
     segment = segment.addFilter(f1)
-    segment = segment.setFilterDefault(f1.delta, 3.0)
+    segment = segment.setFilterDefault(f1.delta, Num(3.0))
     assertEquals(segment.filters.size, 1)
 
     val bos = new ByteArrayOutputStream()
@@ -133,7 +134,7 @@ object FilterChainTest {
   private[pipeline] final class AddFilter(delta0: Double = 0.0) extends Filter[Fpable] {
     override val filterIn: FilterIn = new FilterIn("in") {
     }
-    private[FilterChainTest] val delta: Node.InPort[Double] = new Node.InPort[Double]("delta", delta0, classOf[Double]) {}
+    private[FilterChainTest] val delta: Node.InPort[Num] = new Node.InPort[Num]("delta", Num(delta0), classOf[Num]) {}
 
     override val otherInPorts: Vector[Node.InPort[?]] = Vector(delta)
 
@@ -141,7 +142,7 @@ object FilterChainTest {
       override def getData(context: FilterChain | NodeGraph): Fpable = {
         val f = filterIn.getData(context)
         if (f != null) {
-          f.`val` += delta.getData(context)
+          f.`val` += delta.getData(context).value
         }
         f
       }

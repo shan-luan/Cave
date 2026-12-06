@@ -7,6 +7,7 @@ import com.kotcrab.vis.ui.widget.{VisLabel, VisTable}
 import com.kotcrab.vis.ui.widget.spinner.{SimpleFloatSpinnerModel, Spinner}
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.pipeline.Node
+import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.playback.RefreshRequestEvent
 import com.lomekwi.cave.timeline.Segment
 
@@ -75,10 +76,10 @@ final class NumPortEditor(port0: Node.InPort[?], segment: Segment) extends VisTa
   private def defaultValue: Double = {
     val current = currentSegment
     if (current != null) {
-      current.defaultOf(port).asInstanceOf[Double]
+      current.defaultOf(port).asInstanceOf[Num].value
     } else {
       val view = editorView
-      if (view == null) port.defaultData.asInstanceOf[Double] else view.defaultOf(port).asInstanceOf[Double]
+      if (view == null) port.defaultData.asInstanceOf[Num].value else view.defaultOf(port).asInstanceOf[Num].value
     }
   }
 
@@ -87,13 +88,13 @@ final class NumPortEditor(port0: Node.InPort[?], segment: Segment) extends VisTa
     val c = App.root.getFrontendSession
     if (current != null) {
       if (c != null) {
-        c.updateSegment(current.id)(_.setFilterDefault(port, v))
+        c.updateSegment(current.id)(_.setFilterDefault(port, Num(v)))
         c.bus.post(RefreshRequestEvent)
       }
     } else {
       val view = editorView
       if (view != null) {
-        view.setDefault(port, v)
+        view.setDefault(port, Num(v))
       }
       if (c != null) {
         c.bus.post(RefreshRequestEvent)

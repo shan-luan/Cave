@@ -9,17 +9,17 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
  * @param upstream 宿主 filter 的输入端口，即节点图外部连入的帧
  */
 @SerialVersionUID(1L)
-final class GraphInNode(upstream: Node.InPort[Object]) extends Node {
-  @transient private var input: Object = null
+final class GraphInNode(upstream: Node.InPort[Product]) extends Node {
+  @transient private var input: Product = null
   @transient private var inputType: Class[?] = null
 
-  def bind(value: Object, `type`: Class[?]): Unit = {
+  def bind(value: Product, `type`: Class[?]): Unit = {
     input = value
     inputType = `type`
   }
 
-  val out: Node.OutPort[Object] = new Node.OutPort[Object](("输出".in(Zh) | "Output".in(En)).str(), classOf[Object]) {
-    override def getData(context: FilterChain | NodeGraph): Object = context match {
+  val out: Node.OutPort[Product] = new Node.OutPort[Product](("输出".in(Zh) | "Output".in(En)).str(), classOf[Product]) {
+    override def getData(context: FilterChain | NodeGraph): Product = context match {
       case chain: FilterChain => upstream.getData(chain)
       case _ => input
     }
@@ -27,11 +27,11 @@ final class GraphInNode(upstream: Node.InPort[Object]) extends Node {
     /**
      * 上游未连接时类型未知，返回 null 让任意输入端口都能接入。
      */
-    override def getType(context: FilterChain | NodeGraph): Class[? <: Object] = context match {
+    override def getType(context: FilterChain | NodeGraph): Class[? <: Product] = context match {
       case chain: FilterChain =>
         val up: Node.OutPort[?] = upstream.prev(chain)
-        if (up == null) null else up.getType(chain).asInstanceOf[Class[? <: Object]]
-      case _ => inputType
+        if (up == null) null else up.getType(chain).asInstanceOf[Class[? <: Product]]
+      case _ => inputType.asInstanceOf[Class[? <: Product]]
     }
   }
 

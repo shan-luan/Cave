@@ -41,8 +41,8 @@ class NodeGraphTest extends munit.FunSuite {
 }
 
 private[pipeline] final class TestOutNode extends Node {
-  val out: Node.OutPort[Object] = new Node.OutPort[Object]("输出", classOf[Object]) {
-    override def getData(context: FilterChain | NodeGraph): Object = null
+  val out: Node.OutPort[Product] = new Node.OutPort[Product]("输出", classOf[Product]) {
+    override def getData(context: FilterChain | NodeGraph): Product = null
   }
 
   override val inPorts: Vector[Node.InPort[?]] = Vector.empty
@@ -53,7 +53,7 @@ private[pipeline] final class TestOutNode extends Node {
 }
 
 private[pipeline] final class TestInNode extends Node {
-  val in: Node.InPort[Object] = new Node.InPort[Object]("输入")
+  val in: Node.InPort[Product] = new Node.InPort[Product]("输入")
 
   override val inPorts: Vector[Node.InPort[?]] = Vector(in)
 

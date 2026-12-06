@@ -1,6 +1,7 @@
 package com.lomekwi.cave.pipeline.image
 
 import com.lomekwi.cave.pipeline.Filter
+import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.pipeline.{FilterChain, Node, NodeGraph}
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
@@ -9,11 +10,11 @@ class TransNode(dx0: Double, dy0: Double, scaleX0: Double, scaleY0: Double, dRot
 
   def this() = this(0.0, 0.0, 1.0, 1.0, 0.0)
 
-  final val dx: Node.InPort[Double] = new Node.InPort[Double](("位移 X".in(Zh) | "Offset X".in(En)).str(), dx0, classOf[Double])
-  final val dy: Node.InPort[Double] = new Node.InPort[Double](("位移 Y".in(Zh) | "Offset Y".in(En)).str(), dy0, classOf[Double])
-  final val scaleX: Node.InPort[Double] = new Node.InPort[Double](("缩放 X".in(Zh) | "Scale X".in(En)).str(), scaleX0, classOf[Double])
-  final val scaleY: Node.InPort[Double] = new Node.InPort[Double](("缩放 Y".in(Zh) | "Scale Y".in(En)).str(), scaleY0, classOf[Double])
-  final val dRotation: Node.InPort[Double] = new Node.InPort[Double](("旋转".in(Zh) | "Rotation".in(En)).str(), dRotation0, classOf[Double])
+  final val dx: Node.InPort[Num] = new Node.InPort[Num](("位移 X".in(Zh) | "Offset X".in(En)).str(), Num(dx0), classOf[Num])
+  final val dy: Node.InPort[Num] = new Node.InPort[Num](("位移 Y".in(Zh) | "Offset Y".in(En)).str(), Num(dy0), classOf[Num])
+  final val scaleX: Node.InPort[Num] = new Node.InPort[Num](("缩放 X".in(Zh) | "Scale X".in(En)).str(), Num(scaleX0), classOf[Num])
+  final val scaleY: Node.InPort[Num] = new Node.InPort[Num](("缩放 Y".in(Zh) | "Scale Y".in(En)).str(), Num(scaleY0), classOf[Num])
+  final val dRotation: Node.InPort[Num] = new Node.InPort[Num](("旋转".in(Zh) | "Rotation".in(En)).str(), Num(dRotation0), classOf[Num])
 
   final val flipXState: Boolean = false
   final val flipYState: Boolean = false
@@ -31,8 +32,8 @@ class TransNode(dx0: Double, dy0: Double, scaleX0: Double, scaleY0: Double, dRot
         if (t == null) {
           t = new Transform()
         }
-        product.transform = t.applyLocal(dx.getData(context).toFloat, dy.getData(context).toFloat, scaleX.getData(context).toFloat, scaleY.getData(context).toFloat,
-                dRotation.getData(context).toFloat, flipXState, flipYState)
+        product.transform = t.applyLocal(dx.getData(context).value.toFloat, dy.getData(context).value.toFloat, scaleX.getData(context).value.toFloat, scaleY.getData(context).value.toFloat,
+                dRotation.getData(context).value.toFloat, flipXState, flipYState)
       }
       product
     }
@@ -40,15 +41,15 @@ class TransNode(dx0: Double, dy0: Double, scaleX0: Double, scaleY0: Double, dRot
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
-  def getDx: Double = dx.defaultData
+  def getDx: Double = dx.defaultData.value
 
-  def getDy: Double = dy.defaultData
+  def getDy: Double = dy.defaultData.value
 
-  def getScaleX: Double = scaleX.defaultData
+  def getScaleX: Double = scaleX.defaultData.value
 
-  def getScaleY: Double = scaleY.defaultData
+  def getScaleY: Double = scaleY.defaultData.value
 
-  def getDRotation: Double = dRotation.defaultData
+  def getDRotation: Double = dRotation.defaultData.value
 
   def flipX(): Boolean = flipXState
 

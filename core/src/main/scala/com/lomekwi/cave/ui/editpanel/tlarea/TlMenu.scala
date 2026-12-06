@@ -7,7 +7,7 @@ import com.kotcrab.vis.ui.widget.MenuItem
 import com.kotcrab.vis.ui.widget.PopupMenu
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.copy.PasteTemplate
-import com.lomekwi.cave.pipeline.text.{Text, TextSource}
+import com.lomekwi.cave.pipeline.subtitle.{Subtitle, SubtitleSource}
 import com.lomekwi.cave.timeline.{Boundless, Content, TimeAt, Interval, Segment, Duration}
 import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.timeline.~+
@@ -68,7 +68,7 @@ class TlMenu private[tlarea] (private final val timelineView: TimelineView) exte
   }
 
   private def onAddText(): Unit = {
-    val segment: Content = new Boundless(timelineView.session.idGenerator.genId, new TextSource())
+    val segment: Content = new Boundless(timelineView.session.idGenerator.genId, new SubtitleSource())
     val duration: Duration = segment.getDefaultDuration
 
     val session = timelineView.session

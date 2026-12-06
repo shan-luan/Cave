@@ -11,7 +11,7 @@ import scala.reflect.ClassTag
  * 过滤器节点，单一 [[Filter.FilterIn]] 与 [[Filter.FilterOut]]，可挂载到某个 [[Segment]] 的 filter 链上。
  */
 @SerialVersionUID(1L)
-abstract class Filter[T](using protected val classTag: ClassTag[T]) extends Node with Serializable {
+abstract class Filter[T <: Product](using protected val classTag: ClassTag[T]) extends Node with Serializable {
 
   val filterIn: FilterIn
 

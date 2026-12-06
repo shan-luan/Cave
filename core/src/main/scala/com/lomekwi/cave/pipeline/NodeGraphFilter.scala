@@ -9,7 +9,7 @@ class NodeGraphFilter private (
     existingGraph: NodeGraph,
     oldInnerIn: GraphInNode,
     existingSink: Sink
-)(using ids: IdSource) extends Filter[Object] {
+)(using ids: IdSource) extends Filter[Product] {
 
   private final val innerSink: Sink = if (existingSink == null) new Sink() else existingSink
 
@@ -31,12 +31,12 @@ class NodeGraphFilter private (
   }
 
   override val filterOut: FilterOut = new FilterOut {
-    override def getData(context: FilterChain | NodeGraph): Object = evalInner(context)
+    override def getData(context: FilterChain | NodeGraph): Product = evalInner(context)
   }
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
-  private def evalInner(context: FilterChain | NodeGraph): Object = {
+  private def evalInner(context: FilterChain | NodeGraph): Product = {
     val up: Node.OutPort[?] = filterIn.prev(context)
     innerIn.bind(filterIn.getData(context), if (up == null) null else up.getType(context))
     innerSink.get(innerNodes)

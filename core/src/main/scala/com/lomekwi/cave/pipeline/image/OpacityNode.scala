@@ -1,13 +1,14 @@
 package com.lomekwi.cave.pipeline.image
 
 import com.lomekwi.cave.pipeline.Filter
+import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.pipeline.{FilterChain, Node, NodeGraph}
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
 @SerialVersionUID(1L)
 class OpacityNode extends Filter[Renderable] {
-  private final val opacity: Node.InPort[Double] = new Node.InPort[Double](("透明度".in(Zh) | "Opacity".in(En)).str(), 1.0, classOf[Double])
+  private final val opacity: Node.InPort[Num] = new Node.InPort[Num](("透明度".in(Zh) | "Opacity".in(En)).str(), Num(1.0), classOf[Num])
 
   override val filterIn: FilterIn = new FilterIn(("输入".in(Zh) | "Input".in(En)).str())
 
@@ -17,7 +18,7 @@ class OpacityNode extends Filter[Renderable] {
     override def getData(context: FilterChain | NodeGraph): Renderable = {
       val product: Renderable = filterIn.getData(context)
       if (product != null) {
-        product.opacity *= opacity.getData(context).toFloat
+        product.opacity *= opacity.getData(context).value.toFloat
       }
       product
     }
@@ -26,7 +27,7 @@ class OpacityNode extends Filter[Renderable] {
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
   def getOpacity: Double = {
-    opacity.defaultData
+    opacity.defaultData.value
   }
 
   override val name: String = ("透明度".in(Zh) | "Opacity".in(En)).str()

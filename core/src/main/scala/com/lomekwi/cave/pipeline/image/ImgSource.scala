@@ -7,6 +7,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph}
+import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.resource.media.ImgRes
 import com.lomekwi.cave.timeline.{Segment, Duration, Track}
 import com.lomekwi.cave.timeline.Duration.*
@@ -21,12 +22,12 @@ class ImgSource(val imgRes: ImgRes) extends Source[Img] {
   @volatile @transient private var initialized: Boolean = false
   private var lastTrackIndex: Int = -1
 
-  private val widthOut: Node.OutPort[Double] = new Node.OutPort[Double](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Double]) {
-    override def getData(context: FilterChain | NodeGraph): Double = imgRes.width.toDouble
+  private val widthOut: Node.OutPort[Num] = new Node.OutPort[Num](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Num]) {
+    override def getData(context: FilterChain | NodeGraph): Num = Num(imgRes.width.toDouble)
   }
 
-  private val heightOut: Node.OutPort[Double] = new Node.OutPort[Double](("高度".in(Zh) | "Height".in(En)).str(), classOf[Double]) {
-    override def getData(context: FilterChain | NodeGraph): Double = imgRes.height.toDouble
+  private val heightOut: Node.OutPort[Num] = new Node.OutPort[Num](("高度".in(Zh) | "Height".in(En)).str(), classOf[Num]) {
+    override def getData(context: FilterChain | NodeGraph): Num = Num(imgRes.height.toDouble)
   }
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(widthOut, heightOut)

@@ -1,24 +1,25 @@
-package com.lomekwi.cave.pipeline.text
-
-import com.lomekwi.cave.util.i18n.*
-import com.lomekwi.cave.util.i18n.BasicLang.*
+package com.lomekwi.cave.pipeline.subtitle
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.g2d.BitmapFont
-import com.lomekwi.cave.pipeline.{Source, Node}
 import com.lomekwi.cave.pipeline.image.Transform
+import com.lomekwi.cave.pipeline.num.Num
+import com.lomekwi.cave.pipeline.text.Text
+import com.lomekwi.cave.pipeline.{Node, Source}
 import com.lomekwi.cave.resource.media.FontRes
-import com.lomekwi.cave.timeline.{Segment, Duration, Track}
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.{Duration, Segment, Track}
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlSegmentActor, TlTextSegmentActor}
+import com.lomekwi.cave.util.i18n.*
+import com.lomekwi.cave.util.i18n.BasicLang.*
 
 import java.util.concurrent.CountDownLatch
 import scala.compiletime.uninitialized
 
 @SerialVersionUID(1L)
-class TextSource(text: String) extends Source[Text] {
-  private[text] final val textIn: Node.InPort[String] = new Node.InPort[String](("文本".in(Zh) | "Text".in(En)).str(), text, classOf[String]) {}
-  private[text] final val fontSizeIn: Node.InPort[Double] = new Node.InPort[Double](("字号".in(Zh) | "Font Size".in(En)).str(), 48.0, classOf[Double]) {}
+class SubtitleSource(text: String) extends Source[Subtitle] {
+  private[subtitle] final val textIn: Node.InPort[Text] = new Node.InPort[Text](("文本".in(Zh) | "Text".in(En)).str(), Text(text), classOf[Text]) {}
+  private[subtitle] final val fontSizeIn: Node.InPort[Num] = new Node.InPort[Num](("字号".in(Zh) | "Font Size".in(En)).str(), Num(48.0), classOf[Num]) {}
   @transient private var fontRes: FontRes = uninitialized
   @transient private var font: BitmapFont = uninitialized
   // 已生成的字体字号，用于检测端口字号被外部修改后需要重建字体
@@ -35,11 +36,11 @@ class TextSource(text: String) extends Source[Text] {
   }
 
   def getText(segment: Segment): String = {
-    segment.filterChain.defaultOf(textIn).asInstanceOf[String]
+    segment.defaultOf(textIn).asInstanceOf[Text].text
   }
 
   private def getFontSize(segment: Segment): Int = {
-    segment.filterChain.defaultOf(fontSizeIn).asInstanceOf[Double].toInt
+    segment.filterChain.defaultOf(fontSizeIn).asInstanceOf[Num].value.toInt
   }
 
   def getFontRes: FontRes = {
@@ -71,7 +72,7 @@ class TextSource(text: String) extends Source[Text] {
     initialized = false
   }
 
-  override protected def produce(time: Duration, track: Track, segment: Segment): Text = {
+  override protected def produce(time: Duration, track: Track, segment: Segment): Subtitle = {
     if (product != null && lastTrackIndex != track.index) {
       initialized = false
     }
@@ -102,7 +103,7 @@ class TextSource(text: String) extends Source[Text] {
       product = null
     }
     val text = getText(segment)
-    product = if (product == null) new Text(text, font) else product.setText(text).setFont(font)
+    product = if (product == null) new Subtitle(text, font) else product.withText(text).withFont(font)
     product.transform = new Transform(0, 0, 0)
     product
   }
@@ -127,8 +128,8 @@ class TextSource(text: String) extends Source[Text] {
     new TlTextSegmentActor(segment)
   }
 
-  override def copy(): TextSource = {
-    val copy = new TextSource(textIn.defaultData.asInstanceOf[String])
+  override def copy(): SubtitleSource = {
+    val copy = new SubtitleSource(textIn.defaultData.asInstanceOf[Text].text)
     copy.setFontRes(new FontRes(fontRes.path))
     copy
   }

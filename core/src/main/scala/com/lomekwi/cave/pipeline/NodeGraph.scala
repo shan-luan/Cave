@@ -4,7 +4,7 @@ import com.badlogic.gdx.math.Vector2
 import com.lomekwi.cave.project.{Id, IdSource}
 
 @SerialVersionUID(2L)
-final case class NodeGraph(nodes: Map[Id, Node], edges: Map[(Id, Int), (Id, Int)], defaults: Map[(Id, Int), Any], positions: Map[Id, Vector2] = Map.empty) extends Iterable[Node] {
+final case class NodeGraph(nodes: Map[Id, Node], edges: Map[(Id, Int), (Id, Int)], defaults: Map[(Id, Int), Any], positions: Map[Id, Vector2] = Map.empty) extends Iterable[Node] with Product {
   @transient @volatile private var indexCache: NodeGraph.Index = null
 
   private def index: NodeGraph.Index = {

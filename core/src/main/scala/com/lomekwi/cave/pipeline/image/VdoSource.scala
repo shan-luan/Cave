@@ -3,7 +3,8 @@ package com.lomekwi.cave.pipeline.image
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
-import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph}
+import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph, Time}
+import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.resource.media.VdoRes
 import com.lomekwi.cave.timeline.{Segment, Duration, Track}
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlSegmentActor, TlVdoSegmentActor}
@@ -20,16 +21,16 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
   @volatile @transient private var initialized: Boolean = false
   private var lastTrackIndex: Int = -1
 
-  private val widthOut: Node.OutPort[Double] = new Node.OutPort[Double](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Double]) {
-    override def getData(context: FilterChain | NodeGraph): Double = vdoRes.width.toDouble
+  private val widthOut: Node.OutPort[Num] = new Node.OutPort[Num](("宽度".in(Zh) | "Width".in(En)).str(), classOf[Num]) {
+    override def getData(context: FilterChain | NodeGraph): Num = Num(vdoRes.width.toDouble)
   }
 
-  private val heightOut: Node.OutPort[Double] = new Node.OutPort[Double](("高度".in(Zh) | "Height".in(En)).str(), classOf[Double]) {
-    override def getData(context: FilterChain | NodeGraph): Double = vdoRes.height.toDouble
+  private val heightOut: Node.OutPort[Num] = new Node.OutPort[Num](("高度".in(Zh) | "Height".in(En)).str(), classOf[Num]) {
+    override def getData(context: FilterChain | NodeGraph): Num = Num(vdoRes.height.toDouble)
   }
 
-  private val durationOut: Node.OutPort[Double] = new Node.OutPort[Double](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Double]) {
-    override def getData(context: FilterChain | NodeGraph): Double = getDuration.value.toDouble
+  private val durationOut: Node.OutPort[Time] = new Node.OutPort[Time](("时长".in(Zh) | "Duration".in(En)).str(), classOf[Time]) {
+    override def getData(context: FilterChain | NodeGraph): Time = Time.fromDuration(getDuration)
   }
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(widthOut, heightOut, durationOut)

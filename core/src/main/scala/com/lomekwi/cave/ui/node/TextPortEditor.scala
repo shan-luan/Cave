@@ -8,13 +8,14 @@ import com.kotcrab.vis.ui.widget.VisTable
 import com.kotcrab.vis.ui.widget.VisTextArea
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.pipeline.Node
+import com.lomekwi.cave.pipeline.text.Text
 import com.lomekwi.cave.timeline.Segment
 import com.lomekwi.cave.playback.RefreshRequestEvent
 
 import java.util.Objects
 
 /**
- * [[String]] 输入端口编辑 widget，[[VisTextArea]] 行。模型值保存在所属容器里，修改回写容器并刷新预览。
+ * [[Text]] 输入端口编辑 widget，[[VisTextArea]] 行。模型值保存在所属容器里，修改回写容器并刷新预览。
  */
 final class TextPortEditor(port0: Node.InPort[?], segment: Segment) extends VisTable with PortEditor {
   override val port: Node.InPort[?] = port0
@@ -67,10 +68,10 @@ final class TextPortEditor(port0: Node.InPort[?], segment: Segment) extends VisT
   private def currentDefault: String = {
     val current = currentSegment
     if (current != null) {
-      current.defaultOf(port).asInstanceOf[String]
+      current.defaultOf(port).asInstanceOf[Text].text
     } else {
       val view = editorView
-      if (view == null) port.defaultData.asInstanceOf[String] else view.defaultOf(port).asInstanceOf[String]
+      if (view == null) port.defaultData.asInstanceOf[Text].text else view.defaultOf(port).asInstanceOf[Text].text
     }
   }
 
@@ -79,13 +80,13 @@ final class TextPortEditor(port0: Node.InPort[?], segment: Segment) extends VisT
     val c = App.root.getFrontendSession
     if (current != null) {
       if (c != null) {
-        c.updateSegment(current.id)(_.setFilterDefault(port, v))
+        c.updateSegment(current.id)(_.setFilterDefault(port, Text(v)))
         c.bus.post(RefreshRequestEvent)
       }
     } else {
       val view = editorView
       if (view != null) {
-        view.setDefault(port, v)
+        view.setDefault(port, Text(v))
       }
       if (c != null) {
         c.bus.post(RefreshRequestEvent)
