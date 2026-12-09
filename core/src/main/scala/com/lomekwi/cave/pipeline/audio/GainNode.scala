@@ -18,15 +18,18 @@ class GainNode extends Filter[Aud] {
     override def getData(context: FilterChain | NodeGraph): Aud = {
       val product: Aud = filterIn.getData(context)
       if (product != null) {
+        val copy = product.copy()
         val gainValue = gain.getData(context).value.toFloat
-        val samples = product.samples
+        val samples = copy.samples
         var i = 0
         while (i < samples.length) {
           samples(i) *= gainValue
           i += 1
         }
+        copy
+      } else {
+        product
       }
-      product
     }
   }
 

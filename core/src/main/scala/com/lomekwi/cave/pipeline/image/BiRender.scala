@@ -1,27 +1,17 @@
 package com.lomekwi.cave.pipeline.image
 
 import com.badlogic.gdx.graphics.g2d.Batch
-import com.badlogic.gdx.scenes.scene2d.Actor
 import com.lomekwi.cave.pipeline.Product
-import com.lomekwi.cave.ui.editpanel.previewarea.BiRenderActor
 
-/**
- * 持有两个 [[Renderable]] 的帧。
- */
-@SerialVersionUID(1L)
-class BiRender(var a: Renderable, var b: Renderable) extends Product with Renderable {
+class BiRender(val a: Renderable, val b: Renderable) extends Product with Renderable {
 
-  override protected def createActor(): Actor = new BiRenderActor(this)
+  override def copy(): BiRender = super.clone().asInstanceOf[BiRender]
 
-  override def render(batch: Batch): Unit = {
-    if (a != null) renderSide(a, batch)
-    if (b != null) renderSide(b, batch)
-  }
+  override def withOpacity(opacity: Float): BiRender = super.withOpacity(opacity).asInstanceOf[BiRender]
 
-  private def renderSide(side: Renderable, batch: Batch): Unit = {
-    val own = side.opacity
-    side.opacity = own * opacity
-    side.render(batch)
-    side.opacity = own
+  override def render(batch: Batch, alpha: Float): Unit = {
+    val combined = getOpacity * alpha
+    if (a != null) a.render(batch, combined)
+    if (b != null) b.render(batch, combined)
   }
 }

@@ -13,15 +13,8 @@ class CrossfadeSource(from: Source[? <: Img], to: Source[? <: Img])
   extends TransitionSource[Img, BiRender](from, to) {
 
   override def mix(trackIndex: Int, fromProduct: Img, toProduct: Img, progress: Float): BiRender = {
-    if (toProduct != null) toProduct.opacity *= progress
-    val result =
-      if (product == null) new BiRender(fromProduct, toProduct)
-      else product
-    result.a = fromProduct
-    result.b = toProduct
-    result.opacity = 1f
-    product = result
-    result
+    val toCopy = if (toProduct == null) null else toProduct.withOpacity(toProduct.getOpacity * progress)
+    new BiRender(fromProduct, toCopy)
   }
 
   override def displayName: String = {

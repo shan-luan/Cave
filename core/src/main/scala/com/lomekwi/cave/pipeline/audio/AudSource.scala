@@ -21,13 +21,10 @@ class AudSource(val audRes: AudRes) extends Source[Aud] {
   }
 
   override protected def produce(time: Duration, track: Track, segment: Segment): Aud = {
-    if (product == null) {
-      product = new Aud(AppAudioOut.SAMPLE_RATE)
-    }
-
+    val fresh = new Aud(AppAudioOut.SAMPLE_RATE)
     try {
-      audRes.get(java.lang.Long.valueOf(segment.id.value), time, product)
-      if (product.samples == null) null else product
+      audRes.get(java.lang.Long.valueOf(segment.id.value), time, fresh)
+      if (fresh.samples == null) null else fresh
     } catch {
       case e: Exception =>
         throw new RuntimeException(e)

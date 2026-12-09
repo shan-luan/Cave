@@ -4,14 +4,14 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Vector2
-import com.badlogic.gdx.scenes.scene2d.{Group, InputEvent}
+import com.badlogic.gdx.scenes.scene2d.{Actor, Group, InputEvent}
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.google.common.eventbus.Subscribe
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.selection.SegmentSetSelectedEvent
 import com.lomekwi.cave.project.Id
 import com.lomekwi.cave.pipeline.GapEvent
-import com.lomekwi.cave.pipeline.image.Renderable
+import com.lomekwi.cave.pipeline.image.{BiRender, Renderable, Transformable}
 import com.lomekwi.cave.project.ProjectSession
 import com.lomekwi.cave.task.{ExportOptionsSet, ExportPresetsChangedEvent}
 import com.lomekwi.cave.ui.{Colors, Focusable}
@@ -27,6 +27,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   private final val panZoom: PanZoomCanvas = new PanZoomCanvas(0.07f, 30f, 1000f)
   private final val canvas: Group = panZoom.canvas
   private final val products: mutable.ArrayBuffer[Renderable] = mutable.ArrayBuffer.empty[Renderable]
+  private final val actorByTrack: mutable.ArrayBuffer[Actor] = mutable.ArrayBuffer.empty[Actor]
   private var refViewportArea: Float = -1f
   private var lastWidth: Float = 0
   private var exportOpts: ExportOptionsSet = uninitialized
@@ -73,7 +74,6 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
     session.worker(idx).sinkPhaser.register()
     Gdx.app.postRunnable(() => {
       setProduct(product)
-      canvas.addActor(product.actor)
       session.worker(idx).sinkPhaser.arriveAndDeregister()
     })
   }
@@ -83,22 +83,47 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
     while (idx >= products.size) {
       products.append(null)
     }
-    val legacy = products(idx)
-    if (legacy eq product) return
+    while (idx >= actorByTrack.size) {
+      actorByTrack.append(null)
+    }
+    if (products(idx) eq product) return
     products(idx) = product
-    if (legacy != null && legacy.actor != null) {
-      canvas.removeActor(legacy.actor)
+    val existing = actorByTrack(idx)
+    if (rebind(existing, product)) return
+    if (existing != null) {
+      canvas.removeActor(existing)
+    }
+    val actor = createActor(product)
+    actorByTrack(idx) = actor
+    if (actor != null) {
+      canvas.addActor(actor)
     }
   }
 
-  //TODO:减少对象分配开销
+  private def createActor(product: Renderable): Actor = product match {
+    case bi: BiRender => new BiRenderActor(bi)
+    case t: Transformable => new TransActor(t)
+    case _ => null
+  }
+
+  private def rebind(actor: Actor, product: Renderable): Boolean = (actor, product) match {
+    case (a: BiRenderActor, bi: BiRender) =>
+      a.rebind(bi)
+      true
+    case (a: TransActor, t: Transformable) =>
+      a.rebind(t)
+      true
+    case _ => false
+  }
+
   private def clearProducts(idx: Int): Unit = {
     Gdx.app.postRunnable(() => {
-      val inBounds = idx >= 0 && idx < products.size
-      val product = if (inBounds) products(idx) else null
-      if (product != null && product.actor != null) {
+      if (idx >= 0 && idx < products.size) {
         products(idx) = null
-        canvas.removeActor(product.actor)
+        if (idx < actorByTrack.size && actorByTrack(idx) != null) {
+          canvas.removeActor(actorByTrack(idx))
+          actorByTrack(idx) = null
+        }
       }
     })
   }
@@ -111,9 +136,11 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   @Subscribe
   def onSelectionChanged(event: SegmentSetSelectedEvent): Unit = {
     if (!(event.set.timeline eq session.timeline)) return
-    for (product <- products) {
-      if (product != null) {
-        product.actor match {
+    var i = 0
+    while (i < products.size) {
+      val product = products(i)
+      if (product != null && i < actorByTrack.size) {
+        actorByTrack(i) match {
           case tfa: TransActor =>
             val segId = session.producedAt.get(product).segmentId
             val selected = segId != Id.noId() && event.set.contains(segId)
@@ -121,6 +148,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
           case _ =>
         }
       }
+      i += 1
     }
   }
 
@@ -128,13 +156,10 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
     super.act(delta)
     canvas.setZIndex(0)
     var i = 0
-    for (product <- products) {
-      if (product != null) {
-        val actor = product.actor
-        if (actor != null && (actor.getParent eq canvas)) {
-          actor.setZIndex(i)
-          i += 1
-        }
+    for (actor <- actorByTrack) {
+      if (actor != null && (actor.getParent eq canvas)) {
+        actor.setZIndex(i)
+        i += 1
       }
     }
   }

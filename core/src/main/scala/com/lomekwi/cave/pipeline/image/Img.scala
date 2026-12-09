@@ -6,21 +6,22 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.GL30
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
-import com.badlogic.gdx.scenes.scene2d.Actor
 import com.lomekwi.cave.pipeline.Product
-import com.lomekwi.cave.ui.editpanel.previewarea.TransActor
 
 import java.nio.ByteBuffer
 import scala.compiletime.uninitialized
 
-class Img extends Product with Transformable with Renderable {
-  override var transform: Transform = uninitialized
+class Img extends Product with Transformable {
   private var pixels: ByteBuffer = uninitialized
   @volatile private var pixelsDirty: Boolean = false
   var texture: Texture = uninitialized
   var unpackRowLength: Int = 0
 
-  override protected def createActor(): Actor = new TransActor(this)
+  override def copy(): Img = super.clone().asInstanceOf[Img]
+
+  override def withTransform(transform: Transform): Img = super.withTransform(transform).asInstanceOf[Img]
+
+  override def withOpacity(opacity: Float): Img = super.withOpacity(opacity).asInstanceOf[Img]
 
   override def baseWidth: Float = {
     texture.getWidth.toFloat
@@ -59,16 +60,16 @@ class Img extends Product with Transformable with Renderable {
     }
   }
 
-  override def render(batch: Batch): Unit = {
+  override def render(batch: Batch, alpha: Float): Unit = {
     upload()
-    val t = transform
+    val t = getTransform
     val baseW = baseWidth
     val baseH = baseHeight
     val scaleX = if (t.flipX) -1f else 1f
     val scaleY = if (t.flipY) -1f else 1f
     val w = baseW * t.getScaleX
     val h = baseH * t.getScaleY
-    batch.setColor(1f, 1f, 1f, opacity)
+    batch.setColor(1f, 1f, 1f, getOpacity * alpha)
     batch.draw(texture, t.getX, t.getY, w / 2, h / 2, w, h, scaleX, scaleY, t.getRotation, 0, 0, baseW.toInt, baseH.toInt, false, false)
     batch.setColor(Color.WHITE)
   }

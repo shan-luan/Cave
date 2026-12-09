@@ -28,14 +28,15 @@ class TransNode(dx0: Double, dy0: Double, scaleX0: Double, scaleY0: Double, dRot
     override def getData(context: FilterChain | NodeGraph): Transformable = {
       val product: Transformable = filterIn.getData(context)
       if (product != null) {
-        var t: Transform = product.transform
+        var t: Transform = product.getTransform
         if (t == null) {
           t = new Transform()
         }
-        product.transform = t.applyLocal(dx.getData(context).value.toFloat, dy.getData(context).value.toFloat, scaleX.getData(context).value.toFloat, scaleY.getData(context).value.toFloat,
-                dRotation.getData(context).value.toFloat, flipXState, flipYState)
+        product.withTransform(t.applyLocal(dx.getData(context).value.toFloat, dy.getData(context).value.toFloat, scaleX.getData(context).value.toFloat, scaleY.getData(context).value.toFloat,
+                dRotation.getData(context).value.toFloat, flipXState, flipYState))
+      } else {
+        product
       }
-      product
     }
   }
 

@@ -103,9 +103,8 @@ class SubtitleSource(text: String) extends Source[Subtitle] {
       product = null
     }
     val text = getText(segment)
-    product = if (product == null) new Subtitle(text, font) else product.withText(text).withFont(font)
-    product.transform = new Transform(0, 0, 0)
-    product
+    val subtitle = if (product == null) new Subtitle(text, font) else product.withText(text).withFont(font)
+    subtitle.withTransform(new Transform(0, 0, 0))
   }
 
   override def getLengthPerExportFrame: Duration = {

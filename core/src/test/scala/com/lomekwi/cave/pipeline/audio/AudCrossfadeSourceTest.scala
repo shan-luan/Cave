@@ -39,7 +39,7 @@ class AudCrossfadeSourceTest extends munit.FunSuite {
     assert((b) eq (source.mix(0, null, b, 0.5f)))
   }
 
-  test("mix 复用缓存帧但采样独立") {
+  test("每次 mix 产出新帧且采样独立") {
     val source = new AudCrossfadeSource(null, null)
     val a1 = audProduct(0.5f)
     val b1 = audProduct(-0.25f)
@@ -52,8 +52,8 @@ class AudCrossfadeSourceTest extends munit.FunSuite {
     val b2 = audProduct(-0.25f)
     val second = source.mix(0, a2, b2, 0.75f)
 
-    assert((first) eq (second))
-    assert((first.samples) eq (second.samples))
+    assert(!((first) eq (second)))
+    assert(!((first.samples) eq (second.samples)))
   }
 
   test("音频源接入交叉淡化转场") {

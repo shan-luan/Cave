@@ -30,7 +30,7 @@ final class ProjectSession(initial: Project) {
   var version: Long = 0L
   private var savedVersion: Long = 0L
   var savePath: Option[Path] = None
-  val producedAt: ConcurrentHashMap[Product, ProducedAt] = new ConcurrentHashMap[Product, ProducedAt]()
+  val producedAt: java.util.Map[Product, ProducedAt] = java.util.Collections.synchronizedMap(new java.util.WeakHashMap[Product, ProducedAt]())
 
   private val workers: mutable.HashMap[Int, TrackWorker] = mutable.HashMap.empty
 
