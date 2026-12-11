@@ -2,7 +2,7 @@ package com.lomekwi.cave.pipeline
 
 import com.lomekwi.cave.pipeline.audio.GainNode
 import com.lomekwi.cave.pipeline.image.{OpacityNode, TransNode}
-import com.lomekwi.cave.pipeline.num.{AddNode, DivNode, MulNode, RandomNode, SubNode, TimeNode}
+import com.lomekwi.cave.pipeline.num.{AddNode, DivNode, MulNode, RandomNode, SubNode}
 import com.lomekwi.cave.pipeline.text.TextFilter
 import com.lomekwi.cave.project.IdSource
 import com.lomekwi.cave.timeline.Segment
@@ -32,7 +32,6 @@ class NodeRegistry {
   register(classOf[GainNode])
   register(classOf[NodeGraphFilter], ids => NodeGraphFilter()(using ids))
   register(classOf[RandomNode])
-  register(classOf[TimeNode])
   register(classOf[AddNode])
   register(classOf[SubNode])
   register(classOf[MulNode])
