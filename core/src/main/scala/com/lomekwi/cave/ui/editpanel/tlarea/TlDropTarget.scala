@@ -22,8 +22,7 @@ class TlDropTarget(private final val timelineView: TimelineView) extends DragAnd
   override def drag(source: DragAndDrop.Source, payload: DragAndDrop.Payload, x: Float, y: Float, pointer: Int): Boolean = {
     payload.getObject match {
       case file: File =>
-        val mimeType = MimeType.detectMimeType(file)
-        App.mediaFactory.isSupported(mimeType)
+        MimeType.detectMimeType(file).exists(App.mediaFactory.isSupported)
       case _ => false
     }
   }

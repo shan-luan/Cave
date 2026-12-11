@@ -50,8 +50,7 @@ class TlMenu private[tlarea] (private final val timelineView: TimelineView) exte
       conf.mimeFilter = "*/*"
     } else {
       conf.nameFilter = (dir: File, name: String) => {
-        val mime = MimeType.detectMimeType(new File(dir, name))
-        mime != null && App.mediaFactory.isSupported(mime)
+        MimeType.detectMimeType(new File(dir, name)).exists(App.mediaFactory.isSupported)
       }
     }
     App.fileChooser.chooseFile(conf, new NativeFileChooserCallback {

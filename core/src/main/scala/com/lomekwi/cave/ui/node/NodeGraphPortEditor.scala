@@ -43,10 +43,8 @@ final class NodeGraphPortEditor(port0: Node.InPort[?], owner: Node, segment: Seg
       val c = App.root.getFrontendSession
       val currentSegment = if (c == null) segment else c.timeline.segment(segment.id).orNull
       if (currentSegment != null) {
-        currentSegment.chain.filterById(filterId) match {
-          case nodeGraphFilter: NodeGraphFilter =>
-            panel.tlTabs.openNodeEditor(nodeGraphFilter, Vector(NodeGraphFilter.InChain(currentSegment.id, filterId)))
-          case _ =>
+        currentSegment.chain.filterById(filterId).collect { case nodeGraphFilter: NodeGraphFilter => nodeGraphFilter }.foreach { nodeGraphFilter =>
+          panel.tlTabs.openNodeEditor(nodeGraphFilter, Vector(NodeGraphFilter.InChain(currentSegment.id, filterId)))
         }
       }
     } else {

@@ -68,18 +68,16 @@ class NodeRegistry {
    * 创建第 `index` 个兼容节点。只会返回可挂到片段滤镜链上的 [[Filter]] 节点，
    * 非 Filter 的图内节点不参与匹配。
    */
-  def createCompatible(segment: Segment, index: Int)(using ids: IdSource): Node = {
+  def createCompatible(segment: Segment, index: Int)(using ids: IdSource): Option[Node] = {
     compatibleEntries(segment)
       .zipWithIndex
       .collectFirst { case (entry, i) if i == index => entry.factory(ids) }
-      .orNull
   }
 
-  def compatibleNameOf(segment: Segment, index: Int): String = {
+  def compatibleNameOf(segment: Segment, index: Int): Option[String] = {
     compatibleEntries(segment)
       .zipWithIndex
       .collectFirst { case (entry, i) if i == index => entry.displayName() }
-      .orNull
   }
 
   private def compatibleEntries(segment: Segment): Iterator[Entry] = {

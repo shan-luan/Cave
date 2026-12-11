@@ -18,11 +18,8 @@ class OutPortActor(port0: Node.OutPort[?]) extends Actor with PortActor {
     val drawer = App.root.shapeDrawer
     val view = editorView
     if (view != null) {
-      for (in <- view.next(port)) {
-        val peer: PortActor = findPortActor(in)
-        if (peer != null && !peer.detached) {
-          drawLink(drawer, peer)
-        }
+      for (in <- view.next(port); peer <- findPortActor(in) if !peer.detached) {
+        drawLink(drawer, peer)
       }
     }
     drawPendingLink(drawer)

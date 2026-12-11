@@ -29,8 +29,10 @@ final class GraphInNode(upstream: Node.InPort[Product]) extends Node {
      */
     override def getType(context: FilterChain | NodeGraph): Class[? <: Product] = context match {
       case chain: FilterChain =>
-        val up: Node.OutPort[?] = upstream.prev(chain)
-        if (up == null) null else up.getType(chain).asInstanceOf[Class[? <: Product]]
+        upstream.prev(chain) match {
+          case Some(up) => up.getType(chain).asInstanceOf[Class[? <: Product]]
+          case None => null
+        }
       case _ => inputType.asInstanceOf[Class[? <: Product]]
     }
   }

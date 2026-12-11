@@ -40,9 +40,9 @@ class NodeActor(node0: Node) extends Card(node0.name) {
     outTable.add(portActor).row()
   }
 
-  /** 本卡片中承载指定端口的端口圆点，没有则返回 null。 */
-  def getPortActor(port: Node.Port): PortActor = {
-    portActors.getOrElse(port, null)
+  /** 本卡片中承载指定端口的端口圆点。 */
+  def getPortActor(port: Node.Port): Option[PortActor] = {
+    portActors.get(port)
   }
 
   if (node.canRemove) {

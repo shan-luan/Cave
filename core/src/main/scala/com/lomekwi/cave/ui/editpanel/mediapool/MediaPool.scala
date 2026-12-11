@@ -46,8 +46,8 @@ class MediaPool(private val session: ProjectSession, eventBus: EventBus) extends
     eventBus.register(this)
   }
 
-  private def findShowable(file: File): Showable = {
-    session.project.resources.get(file).flatMap(_.collectFirst { case showable: Showable => showable }).orNull
+  private def findShowable(file: File): Option[Showable] = {
+    session.project.resources.get(file).flatMap(_.collectFirst { case showable: Showable => showable })
   }
 
   private def isListed(file: File): Boolean = getChildren.asScala.exists {
@@ -55,7 +55,7 @@ class MediaPool(private val session: ProjectSession, eventBus: EventBus) extends
     case _ => false
   }
 
-  private def addItem(file: File, previewable: Showable): Unit = {
+  private def addItem(file: File, previewable: Option[Showable]): Unit = {
     val item = new MediaPoolItem(file, previewable)
     addActor(item)
     item.source = registerDragSegment(item)
@@ -64,9 +64,9 @@ class MediaPool(private val session: ProjectSession, eventBus: EventBus) extends
   @Subscribe
   def onMediaCreated(event: MediaCreatedEvent): Unit = {
     if (!isListed(event.file)) {
-      val previewable: Showable = event.medRes match {
-        case showable: Showable => showable
-        case _ => null
+      val previewable: Option[Showable] = event.medRes match {
+        case showable: Showable => Some(showable)
+        case _ => None
       }
       addItem(event.file, previewable)
     }
@@ -97,7 +97,7 @@ class MediaPool(private val session: ProjectSession, eventBus: EventBus) extends
     source
   }
 
-  private class MediaPoolItem(val file: File, private[mediapool] val previewable: Showable) extends VisTable() {
+  private class MediaPoolItem(val file: File, private[mediapool] val previewable: Option[Showable]) extends VisTable() {
     private[mediapool] var source: DragAndDrop.Source = uninitialized
     private final val image: VisImage = new VisImage(new Texture("libgdx.png"))
     private var requested: Boolean = false
@@ -106,18 +106,20 @@ class MediaPool(private val session: ProjectSession, eventBus: EventBus) extends
     add(image).size(128, 72).pad(4).row()
     add(new EllipsisLabel(file.getName, 10)).padBottom(4)
 
-    if (previewable != null) {
+    if (previewable.isDefined) {
       requested = true
     }
 
     override def act(delta: Float): Unit = {
       super.act(delta)
       if (requested) {
-        val tex = previewable.getPreview
-        if (tex != null) {
-          image.setDrawable(null.asInstanceOf[com.badlogic.gdx.scenes.scene2d.utils.Drawable])
-          image.setDrawable(new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(tex))
-          requested = false
+        previewable.foreach { p =>
+          val tex = p.getPreview
+          if (tex != null) {
+            image.setDrawable(null.asInstanceOf[com.badlogic.gdx.scenes.scene2d.utils.Drawable])
+            image.setDrawable(new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(tex))
+            requested = false
+          }
         }
       }
     }

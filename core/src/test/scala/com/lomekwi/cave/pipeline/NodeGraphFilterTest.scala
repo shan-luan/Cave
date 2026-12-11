@@ -27,7 +27,7 @@ class NodeGraphFilterTest extends munit.FunSuite {
   test("新节点图连接输入到汇点") {
     val ngf = NodeGraphFilter()
     assert(ngf.innerNodes.next(graphIn(ngf).out).contains(sink(ngf).in))
-    assert((ngf.innerNodes.prev(sink(ngf).in)) eq (graphIn(ngf).out))
+    assert(ngf.innerNodes.prev(sink(ngf).in).contains(graphIn(ngf).out))
   }
 
   test("图输入类型跟随上游") {

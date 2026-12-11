@@ -22,18 +22,18 @@ class ProjectSessionGraphUndoTest extends GdxTestBase {
 
       project.session.commitGraph(Vector(NodeGraphFilter.InChain(segment.id, filterId)), next)
 
-      val committed = project.session.timeline.segment(segment.id).get.chain.filterById(filterId)
+      val committed = project.session.timeline.segment(segment.id).get.chain.filterById(filterId).get
       assert(committed eq next)
       assert(project.session.version == version + 1)
       assert(project.session.undo.canUndo)
 
       project.session.undo.undo()
-      val restored = project.session.timeline.segment(segment.id).get.chain.filterById(filterId)
+      val restored = project.session.timeline.segment(segment.id).get.chain.filterById(filterId).get
       assert(restored eq ngf)
       assert(project.session.version == version)
 
       project.session.undo.redo()
-      val redone = project.session.timeline.segment(segment.id).get.chain.filterById(filterId)
+      val redone = project.session.timeline.segment(segment.id).get.chain.filterById(filterId).get
       assert(redone eq next)
       assert(project.session.version == version + 1)
     } finally {

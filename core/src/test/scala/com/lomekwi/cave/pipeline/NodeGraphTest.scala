@@ -18,7 +18,7 @@ class NodeGraphTest extends munit.FunSuite {
 
     graph = graph.remove(out)
 
-    assert(graph.prev(in.in) == null)
+    assert(graph.prev(in.in).isEmpty)
     assert(graph.next(out.out).isEmpty)
     assert(graph.contains(in))
   }

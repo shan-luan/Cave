@@ -68,7 +68,7 @@ final case class NodeGraph(nodes: Map[Id, Node], edges: Map[(Id, Int), (Id, Int)
     copy(defaults = defaults.updated((id, portIndex), value))
   }
 
-  def positionOf(node: Node): Vector2 = positions.get(idOf(node)).orNull
+  def positionOf(node: Node): Option[Vector2] = positions.get(idOf(node))
 
   def setPosition(node: Node, pos: Vector2): NodeGraph = {
     val id = idOf(node)
@@ -93,9 +93,8 @@ final case class NodeGraph(nodes: Map[Id, Node], edges: Map[(Id, Int), (Id, Int)
     }
   }
 
-  def prev(in: Node.InPort[?]): Node.OutPort[?] = {
-    inKey(in).flatMap(edges.get).map { case (outId, outIndex) => nodes(outId).outPorts(outIndex) }.orNull
-  }
+  def prev(in: Node.InPort[?]): Option[Node.OutPort[?]] =
+    inKey(in).flatMap(edges.get).map { case (outId, outIndex) => nodes(outId).outPorts(outIndex) }
 
   def next(out: Node.OutPort[?]): Vector[Node.InPort[?]] = {
     outKey(out) match {

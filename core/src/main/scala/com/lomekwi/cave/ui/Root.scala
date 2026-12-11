@@ -313,7 +313,7 @@ class Root extends ApplicationListener {
     for (path <- paths) {
       val file = new File(path)
       val mimeType = MimeType.detectMimeType(file)
-      if (mimeType == null || !App.mediaFactory.isSupported(mimeType)) {
+      if (!mimeType.exists(App.mediaFactory.isSupported)) {
         failed += file.getName
       } else {
         try {

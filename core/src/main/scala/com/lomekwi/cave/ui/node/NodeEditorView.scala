@@ -49,7 +49,7 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
     update(graph.unlink(in))
   }
 
-  def prev(in: Node.InPort[?]): Node.OutPort[?] = {
+  def prev(in: Node.InPort[?]): Option[Node.OutPort[?]] = {
     graph.prev(in)
   }
 
@@ -78,8 +78,7 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
   //FIXME：端口绘制/act 每次访问都走一遍 graphFor（扫 timeline + 路径下探），应按 version 缓存。
   private def currentNgf: NodeGraphFilter = {
     val c = App.root.getFrontendSession
-    val resolved = if (c == null) null else c.graphFor(path)
-    if (resolved == null) fallbackNgf else resolved
+    if (c == null) fallbackNgf else c.graphFor(path).getOrElse(fallbackNgf)
   }
 
   private def update(newGraph: NodeGraph): Unit = {
@@ -116,9 +115,10 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
           }
           nodeActor.remove()
         case nodeActor: NodeActor =>
-          val saved: Vector2 = graph.positionOf(nodeActor.node)
-          if (saved != null && (nodeActor.getX != saved.x || nodeActor.getY != saved.y)) {
-            nodeActor.setPosition(saved.x, saved.y)
+          graph.positionOf(nodeActor.node).foreach { saved =>
+            if (nodeActor.getX != saved.x || nodeActor.getY != saved.y) {
+              nodeActor.setPosition(saved.x, saved.y)
+            }
           }
         case _ =>
       }
@@ -127,26 +127,26 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
     for (node <- toAdd) {
       val actor = new NodeActor(node)
       actor.pack()
-      val saved: Vector2 = graph.positionOf(node)
-      if (saved != null) {
-        actor.setPosition(saved.x, saved.y)
-      } else {
-        node match {
-          case _: GraphInNode =>
-            if (graphInPosValid) {
-              actor.setPosition(graphInPos.x, graphInPos.y)
-              graphInPosValid = false
-            } else {
-              actor.setPosition(0f, 0f)
-            }
-          case _: Sink =>
-            actor.setPosition(NodeEditorView.SINK_OFFSET_X, 0f)
-          case _ =>
-            actor.setPosition(
-              NodeEditorView.CASCADE_START_X + (cascade % NodeEditorView.CASCADE_COLUMNS) * NodeEditorView.CASCADE_STEP_X,
-              NodeEditorView.CASCADE_START_Y + (cascade / NodeEditorView.CASCADE_COLUMNS) * NodeEditorView.CASCADE_STEP_Y)
-            cascade += 1
-        }
+      graph.positionOf(node) match {
+        case Some(saved) =>
+          actor.setPosition(saved.x, saved.y)
+        case None =>
+          node match {
+            case _: GraphInNode =>
+              if (graphInPosValid) {
+                actor.setPosition(graphInPos.x, graphInPos.y)
+                graphInPosValid = false
+              } else {
+                actor.setPosition(0f, 0f)
+              }
+            case _: Sink =>
+              actor.setPosition(NodeEditorView.SINK_OFFSET_X, 0f)
+            case _ =>
+              actor.setPosition(
+                NodeEditorView.CASCADE_START_X + (cascade % NodeEditorView.CASCADE_COLUMNS) * NodeEditorView.CASCADE_STEP_X,
+                NodeEditorView.CASCADE_START_Y + (cascade / NodeEditorView.CASCADE_COLUMNS) * NodeEditorView.CASCADE_STEP_Y)
+              cascade += 1
+          }
       }
       canvas.addActor(actor)
     }

@@ -5,27 +5,27 @@ import java.nio.file.Files
 
 class MimeTypeTest extends munit.FunSuite {
 
-  test("输入为 null 时 MIME 类型检测返回 null") {
-    assert((MimeType.detectMimeType(null)) == null)
+  test("输入为 null 时 MIME 类型检测返回空") {
+    assert(MimeType.detectMimeType(null).isEmpty)
   }
 
-  test("文件不存在时 MIME 类型检测返回 null") {
-    assert((MimeType.detectMimeType(new File("/nonexistent/nowhere.mp4"))) == null)
+  test("文件不存在时 MIME 类型检测返回空") {
+    assert(MimeType.detectMimeType(new File("/nonexistent/nowhere.mp4")).isEmpty)
   }
 
   test("MIME 类型检测回退到扩展名") {
     val path = Files.createTempFile("cave-mimetype", ".cave")
     try {
-      assertEquals(MimeType.detectMimeType(path.toFile), "application/x-cave-project")
+      assertEquals(MimeType.detectMimeType(path.toFile), Some("application/x-cave-project"))
     } finally {
       Files.deleteIfExists(path)
     }
   }
 
-  test("扩展名未映射时 MIME 类型检测返回 null") {
+  test("扩展名未映射时 MIME 类型检测返回空") {
     val path = Files.createTempFile("cave-mimetype", ".zzz")
     try {
-      assert((MimeType.detectMimeType(path.toFile)) == null)
+      assert(MimeType.detectMimeType(path.toFile).isEmpty)
     } finally {
       Files.deleteIfExists(path)
     }

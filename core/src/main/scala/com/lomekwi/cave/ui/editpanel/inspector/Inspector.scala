@@ -135,12 +135,14 @@ class Inspector extends VisTable {
     if (c != null) {
       for (fi <- 0 until compatibleCount) {
         val idx = fi
-        val name = App.nodeRegistry.compatibleNameOf(segment, idx)
-        filterMenu.addItem(new MenuItem(name, (event: ChangeListener.ChangeEvent, actor: com.badlogic.gdx.scenes.scene2d.Actor) => {
-          val created: Node = App.nodeRegistry.createCompatible(segment, idx)(using c.idSource)
-          c.updateSegment(segment.id)(_.addFilter(created.asInstanceOf[Filter[?]])(using c.idSource))
-          rebuildContent()
-        }))
+        App.nodeRegistry.compatibleNameOf(segment, idx).foreach { name =>
+          filterMenu.addItem(new MenuItem(name, (event: ChangeListener.ChangeEvent, actor: com.badlogic.gdx.scenes.scene2d.Actor) => {
+            App.nodeRegistry.createCompatible(segment, idx)(using c.idSource).foreach { (created: Node) =>
+              c.updateSegment(segment.id)(_.addFilter(created.asInstanceOf[Filter[?]])(using c.idSource))
+              rebuildContent()
+            }
+          }))
+        }
       }
     }
     addBtn.addListener(new ChangeListener {

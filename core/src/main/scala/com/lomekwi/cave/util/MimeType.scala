@@ -42,28 +42,25 @@ object MimeType {
   /**
    * 检测文件的 MIME 类型。
    */
-  def detectMimeType(file: File): String = {
+  def detectMimeType(file: File): Option[String] = {
     if (file == null || !file.exists()) {
-      null
+      None
     } else {
       val path: Path = file.toPath
 
       val systemMimeType = try {
-        Files.probeContentType(path)
+        Option(Files.probeContentType(path))
       } catch {
-        case _: Exception => null
+        case _: Exception => None
       }
 
-      if (systemMimeType != null && systemMimeType.nonEmpty) {
-        systemMimeType
-      } else {
+      systemMimeType.filter(_.nonEmpty).orElse {
         val fileName = file.getName.toLowerCase()
         val lastDotIndex = fileName.lastIndexOf('.')
         if (lastDotIndex > 0 && lastDotIndex < fileName.length() - 1) {
-          val extension = fileName.substring(lastDotIndex + 1)
-          extensionToMimeType.getOrElse(extension, null)
+          extensionToMimeType.get(fileName.substring(lastDotIndex + 1))
         } else {
-          null
+          None
         }
       }
     }

@@ -51,7 +51,7 @@ final case class FilterChain(source: Source[?], entries: Vector[(Id, Filter[?])]
     if (position < 0) this else copy(entries = entries.updated(position, (id, f(entries(position)._2))))
   }
 
-  def filterById(id: Id): Filter[?] = index.filterById.getOrElse(id, null)
+  def filterById(id: Id): Option[Filter[?]] = index.filterById.get(id)
 
   def replaceFilterById(id: Id, filter: Filter[?]): FilterChain = {
     val position = index.indexById.getOrElse(id, -1)
@@ -82,10 +82,8 @@ final case class FilterChain(source: Source[?], entries: Vector[(Id, Filter[?])]
 
   def clear: FilterChain = copy(entries = Vector.empty)
 
-  private[pipeline] def prev(in: Node.InPort[?]): Node.OutPort[?] = {
-    val slot = index.ports.getOrElse(in, null)
-    if (slot == null) null else slot.upstream
-  }
+  private[pipeline] def prev(in: Node.InPort[?]): Option[Node.OutPort[?]] =
+    index.ports.get(in).flatMap(slot => Option(slot.upstream))
 }
 
 object FilterChain {

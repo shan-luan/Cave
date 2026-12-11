@@ -14,7 +14,7 @@ class NodeRegistryTest extends munit.FunSuite {
     val registry = new NodeRegistry()
     val segment = new FpCont(1)
     val compatible = (0 until registry.getCompatibleCount(segment))
-      .map(i => registry.createCompatible(segment, i))
+      .flatMap(i => registry.createCompatible(segment, i))
 
     assert(compatible.nonEmpty, "至少应有节点图滤镜可用")
     assert(compatible.forall(_.isInstanceOf[Filter[?]]), "滤镜链菜单不应包含非 Filter 节点")
@@ -28,7 +28,7 @@ class NodeRegistryTest extends munit.FunSuite {
     }
     val segment = new FpCont(1)
     for (i <- 0 until registry.getCompatibleCount(segment)) {
-      assertEquals(registry.compatibleNameOf(segment, i), registry.createCompatible(segment, i).name)
+      assertEquals(registry.compatibleNameOf(segment, i), registry.createCompatible(segment, i).map(_.name))
     }
   }
 }

@@ -28,9 +28,9 @@ class FileTreeNode(file: File) extends Tree.Node[FileTreeNode, File, VisLabel]()
   }
 
   if (file != null && file.isFile) {
-    val mimeType = MimeType.detectMimeType(file)
-    if (!App.mediaFactory.isSupported(mimeType)) {
-      getActor.setColor(Color.GRAY)
+    MimeType.detectMimeType(file) match {
+      case Some(mimeType) if App.mediaFactory.isSupported(mimeType) =>
+      case _ => getActor.setColor(Color.GRAY)
     }
   }
 

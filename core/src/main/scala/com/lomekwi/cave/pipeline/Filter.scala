@@ -53,8 +53,10 @@ abstract class Filter[T <: Product](using protected val classTag: ClassTag[T]) e
      * @return 上游实际类型
      */
     override def getType(context: FilterChain | NodeGraph): Class[? <: T] = {
-      val up: Node.OutPort[?] = filterIn.prev(context)
-      if (up == null) null else up.getType(context).asInstanceOf[Class[? <: T]]
+      filterIn.prev(context) match {
+        case Some(up) => up.getType(context).asInstanceOf[Class[? <: T]]
+        case None => null
+      }
     }
   }
 }

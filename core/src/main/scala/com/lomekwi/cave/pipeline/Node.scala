@@ -27,24 +27,24 @@ object Node {
 
     def this(name: String, constraints: Class[?]*) = this(name, null.asInstanceOf[T], constraints*)
 
-    private[pipeline] def prev(context: FilterChain | NodeGraph): Node.OutPort[?] = context match {
+    private[pipeline] def prev(context: FilterChain | NodeGraph): Option[Node.OutPort[?]] = context match {
       case chain: FilterChain => chain.prev(this)
       case graph: NodeGraph => graph.prev(this)
     }
 
-    def getData(context: FilterChain | NodeGraph): T = {
-      val up = prev(context)
-      if (up != null) {
-        up.getData(context).asInstanceOf[T]
-      } else if (context == null) {
-        defaultData
-      } else {
-        val value: Any = context match {
-          case chain: FilterChain => chain.defaultOf(this)
-          case graph: NodeGraph => graph.defaultOf(this)
+    def getData(context: FilterChain | NodeGraph): T = context match {
+      case null => defaultData
+      case _ =>
+        prev(context) match {
+          case Some(up) =>
+            up.getData(context).asInstanceOf[T]
+          case None =>
+            val value: Any = context match {
+              case chain: FilterChain => chain.defaultOf(this)
+              case graph: NodeGraph => graph.defaultOf(this)
+            }
+            value.asInstanceOf[T]
         }
-        value.asInstanceOf[T]
-      }
     }
 
     /**

@@ -73,11 +73,9 @@ final class ProjectSession(initial: Project) {
     path.head match {
       case NodeGraphFilter.InChain(segmentId, filterId) =>
         timeline.segment(segmentId).foreach { segment =>
-          segment.chain.filterById(filterId) match {
-            case top: NodeGraphFilter =>
-              val updated = substituteGraph(top, path.tail, target)
-              updateSegment(segmentId)(s => s.withFilterChain(s.chain.replaceFilterById(filterId, updated)))
-            case _ =>
+          segment.chain.filterById(filterId).collect { case top: NodeGraphFilter => top }.foreach { top =>
+            val updated = substituteGraph(top, path.tail, target)
+            updateSegment(segmentId)(s => s.withFilterChain(s.chain.replaceFilterById(filterId, updated)))
           }
         }
       case _: NodeGraphFilter.InGraph =>
@@ -87,33 +85,28 @@ final class ProjectSession(initial: Project) {
     }
   }
 
-  def graphFor(path: Vector[NodeGraphFilter.Owner]): NodeGraphFilter = {
-    if (path.isEmpty) {
-      null
-    } else {
-      val root: NodeGraphFilter = path.head match {
-        case NodeGraphFilter.InChain(segmentId, filterId) =>
-          timeline.segment(segmentId).map(_.chain.filterById(filterId)).collect { case filter: NodeGraphFilter => filter }.orNull
-        case _ => null
-      }
-      if (root == null) {
-        null
-      } else {
-        var current: NodeGraphFilter = root
-        var valid: Boolean = true
-        val steps = path.tail.iterator
-        while (valid && steps.hasNext) {
-          steps.next() match {
-            case NodeGraphFilter.InGraph(nodeId) =>
-              current.innerNodes.nodes.get(nodeId) match {
-                case Some(filter: NodeGraphFilter) => current = filter
-                case _ => valid = false
-              }
-            case _ => valid = false
-          }
+  def graphFor(path: Vector[NodeGraphFilter.Owner]): Option[NodeGraphFilter] = {
+    path.headOption.flatMap {
+      case NodeGraphFilter.InChain(segmentId, filterId) =>
+        timeline.segment(segmentId)
+          .flatMap(_.chain.filterById(filterId))
+          .collect { case filter: NodeGraphFilter => filter }
+      case _ => None
+    }.flatMap { root =>
+      var current: NodeGraphFilter = root
+      var valid: Boolean = true
+      val steps = path.tail.iterator
+      while (valid && steps.hasNext) {
+        steps.next() match {
+          case NodeGraphFilter.InGraph(nodeId) =>
+            current.innerNodes.nodes.get(nodeId) match {
+              case Some(filter: NodeGraphFilter) => current = filter
+              case _ => valid = false
+            }
+          case _ => valid = false
         }
-        if (valid) current else null
       }
+      Option.when(valid)(current)
     }
   }
 

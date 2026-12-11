@@ -37,8 +37,8 @@ class NodeGraphFilter private (
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
   private def evalInner(context: FilterChain | NodeGraph): Product = {
-    val up: Node.OutPort[?] = filterIn.prev(context)
-    innerIn.bind(filterIn.getData(context), if (up == null) null else up.getType(context))
+    val up: Option[Node.OutPort[?]] = filterIn.prev(context)
+    innerIn.bind(filterIn.getData(context), up.map(_.getType(context)).orNull)
     innerSink.get(innerNodes)
   }
 

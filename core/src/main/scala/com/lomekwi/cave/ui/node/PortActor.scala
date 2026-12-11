@@ -21,7 +21,7 @@ trait PortActor extends Actor with PortHolder {
   private final val dragPos: Vector2 = new Vector2()
   private var dragging: Boolean = false
   private[node] var detached: Boolean = false
-  private var pendingPeer: PortActor = uninitialized
+  private var pendingPeer: Option[PortActor] = None
 
   /**
    * 圆点在绘制坐标系中的位置。
@@ -36,7 +36,7 @@ trait PortActor extends Actor with PortHolder {
         event.stop()
         dragging = true
         detached = false
-        pendingPeer = null
+        pendingPeer = None
         setCursor(event.getStageX, event.getStageY)
         true
       }
@@ -93,12 +93,13 @@ trait PortActor extends Actor with PortHolder {
   /** 绘制拖拽中的临时连线。 */
   protected def drawPendingLink(drawer: ShapeDrawer): Unit = {
     if (detached) {
-      if (pendingPeer == null) {
-        val dir: Float = dirOf(port)
-        drawCurve(drawer, getAnchor(anchorTmp), dir, cursor, -dir, Colors.ACCENT_LIGHT)
-      } else {
-        val dir: Float = dirOf(pendingPeer.port)
-        drawCurve(drawer, peerAnchor(pendingPeer, anchorTmp), dir, cursor, -dir, Colors.ACCENT_LIGHT)
+      pendingPeer match {
+        case Some(peer) =>
+          val dir: Float = dirOf(peer.port)
+          drawCurve(drawer, peerAnchor(peer, anchorTmp), dir, cursor, -dir, Colors.ACCENT_LIGHT)
+        case None =>
+          val dir: Float = dirOf(port)
+          drawCurve(drawer, getAnchor(anchorTmp), dir, cursor, -dir, Colors.ACCENT_LIGHT)
       }
     }
   }
@@ -106,7 +107,7 @@ trait PortActor extends Actor with PortHolder {
   /**
    * 开始拖拽连线时返回端口上已有连接另一端的圆点，连接本身保留到松手再改图。
    */
-  protected def detachForDrag(): PortActor = null
+  protected def detachForDrag(): Option[PortActor] = None
 
   /** 绘制从自身圆点到另一个端口圆点的连线。 */
   protected def drawLink(drawer: ShapeDrawer, peer: PortActor): Unit = {
@@ -152,19 +153,21 @@ trait PortActor extends Actor with PortHolder {
   }
 
   /** 在所在画布中查找承载指定端口的端口圆点。 */
-  protected def findPortActor(port: Node.Port): PortActor = {
+  protected def findPortActor(port: Node.Port): Option[PortActor] = {
     val owner: NodeActor = findNodeActor
     if (owner == null) {
-      return null
+      None
+    } else {
+      val canvas = owner.getParent
+      if (canvas == null) {
+        None
+      } else {
+        canvas.getChildren.asScala.iterator
+          .collect { case card: NodeActor => card }
+          .flatMap(_.getPortActor(port))
+          .nextOption()
+      }
     }
-    val canvas = owner.getParent
-    if (canvas == null) {
-      return null
-    }
-    canvas.getChildren.asScala.iterator
-      .collect { case card: NodeActor => card.getPortActor(port) }
-      .find(_ != null)
-      .orNull
   }
 
   protected def editorView: NodeEditorView = {
@@ -216,39 +219,41 @@ trait PortActor extends Actor with PortHolder {
     val stage = getStage
     val view: NodeEditorView = editorView
     if (stage != null && view != null) {
-      val target: PortActor = portActorAt(stage.hit(stageX, stageY, true))
-      if (target != null) {
-        (port, target.port, pendingPeer) match {
-          case (in: Node.InPort[?], out: Node.OutPort[?], _) => view.link(in, out)
-          case (out: Node.OutPort[?], in: Node.InPort[?], _) => view.link(in, out)
-          case (in1: Node.InPort[?], in2: Node.InPort[?], peer: PortActor) if target ne this =>
-            peer.port match {
-              case out: Node.OutPort[?] =>
-                view.link(in2, out)
-                view.unlink(in1)
-              case _ =>
-            }
-          case _ =>
-        }
-      } else {
-        port match {
-          case in: Node.InPort[?] if pendingPeer != null => view.unlink(in)
-          case _ =>
-        }
+      portActorAt(stage.hit(stageX, stageY, true)) match {
+        case Some(target) =>
+          (port, target.port) match {
+            case (in: Node.InPort[?], out: Node.OutPort[?]) => view.link(in, out)
+            case (out: Node.OutPort[?], in: Node.InPort[?]) => view.link(in, out)
+            case (in1: Node.InPort[?], in2: Node.InPort[?]) if target ne this =>
+              pendingPeer.foreach { peer =>
+                peer.port match {
+                  case out: Node.OutPort[?] =>
+                    view.link(in2, out)
+                    view.unlink(in1)
+                  case _ =>
+                }
+              }
+            case _ =>
+          }
+        case None =>
+          port match {
+            case in: Node.InPort[?] if pendingPeer.isDefined => view.unlink(in)
+            case _ =>
+          }
       }
     }
   }
 
   /** 命中的 actor 自身或其祖先中的端口圆点。 */
-  private def portActorAt(target: Actor): PortActor = {
+  private def portActorAt(target: Actor): Option[PortActor] = {
     var current: Actor = target
     while (current != null) {
       current match {
-        case actor: PortActor => return actor
+        case actor: PortActor => return Some(actor)
         case _ => current = current.getParent
       }
     }
-    null
+    None
   }
 }
 

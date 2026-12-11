@@ -53,8 +53,7 @@ class SegmentFactory(private val session: ProjectSession) {
   }
 
   private def createResources(file: File): Vector[Resource] = {
-    val mimeType = MimeType.detectMimeType(file)
-    if (mimeType == null) {
+    val mimeType = MimeType.detectMimeType(file).getOrElse {
       throw new IOException(("无法检测文件MIME类型: ".in(Zh) | "Cannot detect the MIME type of file: ".in(En)).str() + file.getName)
     }
     val created = App.mediaFactory.createAll(mimeType, file.getPath)
