@@ -179,7 +179,7 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
 
   override def draw(batch: Batch, parentAlpha: Float): Unit = {
     super.draw(batch, parentAlpha)
-    transformable.render(batch, parentAlpha)
+    transformable.render(batch)
     if (selected) {
       TransActor.tmpMatrix.set(batch.getTransformMatrix)
       batch.setTransformMatrix(TransActor.IDENTITY)
@@ -191,7 +191,7 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
   override def act(delta: Float): Unit = {
     super.act(delta)
 
-    val transform = transformable.getTransform
+    val transform = transformable.transform
     val scaleX = transform.getScaleX
     val scaleY = transform.getScaleY
     val w = transformable.baseWidth * scaleX

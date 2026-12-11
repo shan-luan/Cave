@@ -47,7 +47,9 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
     val cd = new CountDownLatch(1)
     if (!initialized) {
       Gdx.app.postRunnable(() => {
-        texture
+        product = new Img()
+        product.texture = texture
+        product.transform = new Transform(0, 0, 0)
         initialized = true
         cd.countDown()
       })
@@ -59,15 +61,14 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
           return null
       }
     }
-    val fresh = new Img()
-    fresh.texture = texture
     try {
-      vdoRes.get(java.lang.Long.valueOf(segment.id.value), time, fresh)
+      vdoRes.get(java.lang.Long.valueOf(segment.id.value), time, product)
     } catch {
       case e: Exception =>
         throw new RuntimeException(e)
     }
-    fresh.withTransform(new Transform(0, 0, 0))
+    product.transform = new Transform(0, 0, 0)
+    product
   }
 
   override def getLengthPerExportFrame: Duration = {

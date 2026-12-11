@@ -1,22 +1,16 @@
 package com.lomekwi.cave.pipeline.image
 
 import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.lomekwi.cave.pipeline.Product
 
 trait Renderable extends Product {
-  private var opacity: Float = 1f
+  //FIXME:应为val
+  var opacity: Float = 1f
+  def render(batch: Batch): Unit
 
-  final def getOpacity: Float = opacity
+  /** 本帧在预览画布上的可视化壳。 */
+  @transient lazy val actor: Actor = createActor()
 
-  def withOpacity(value: Float): Renderable = {
-    val copy = this.copy()
-    copy.opacity = value
-    copy
-  }
-
-  def copy(): Renderable
-
-  def render(batch: Batch, alpha: Float): Unit
-
-  final def render(batch: Batch): Unit = render(batch, 1f)
+  protected def createActor(): Actor
 }

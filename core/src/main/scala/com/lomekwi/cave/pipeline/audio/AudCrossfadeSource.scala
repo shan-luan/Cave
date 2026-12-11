@@ -17,9 +17,15 @@ class AudCrossfadeSource(from: Source[? <: Aud], to: Source[? <: Aud])
     if (fromProduct == null) return toProduct
     if (toProduct == null) return fromProduct
 
-    val result = new Aud(AppAudioOut.SAMPLE_RATE)
-    val samples = new Array[Float](Aud.SIZE)
-    result.samples = samples
+    val result =
+      if (product == null) new Aud(AppAudioOut.SAMPLE_RATE)
+      else product
+    val samples =
+      if (result.samples == null) {
+        val s = new Array[Float](Aud.SIZE)
+        result.samples = s
+        s
+      } else result.samples
 
     val fromGain = math.cos(progress * math.Pi / 2).toFloat
     val toGain = math.sin(progress * math.Pi / 2).toFloat
@@ -30,6 +36,7 @@ class AudCrossfadeSource(from: Source[? <: Aud], to: Source[? <: Aud])
       samples(i) = a(i) * fromGain + b(i) * toGain
       i += 1
     }
+    product = result
     result
   }
 

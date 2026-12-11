@@ -17,11 +17,10 @@ class OpacityNode extends Filter[Renderable] {
   override val filterOut: FilterOut = new FilterOut(("输出".in(Zh) | "Output".in(En)).str()) {
     override def getData(context: FilterChain | NodeGraph): Renderable = {
       val product: Renderable = filterIn.getData(context)
-      if (product == null) {
-        null
-      } else {
-        product.withOpacity(product.getOpacity * opacity.getData(context).value.toFloat)
+      if (product != null) {
+        product.opacity *= opacity.getData(context).value.toFloat
       }
+      product
     }
   }
 
