@@ -170,7 +170,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   }
 
   @Subscribe
-  def onExportPresetsChanged(e: ExportPresetsChangedEvent): Unit = {
+  def onExportPresetsChanged(e: ExportPresetsChangedEvent.type): Unit = {
     exportOpts = null
   }
 

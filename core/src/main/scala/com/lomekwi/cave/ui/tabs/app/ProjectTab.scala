@@ -35,7 +35,7 @@ class ProjectTab(project0: Project) extends Tab(true, true) {
   }
 
   @Subscribe
-  def onProjectDirtyChanged(event: ProjectDirtyChangedEvent): Unit = {
+  def onProjectDirtyChanged(event: ProjectDirtyChangedEvent.type): Unit = {
     setDirty(session.isDirty)
   }
 

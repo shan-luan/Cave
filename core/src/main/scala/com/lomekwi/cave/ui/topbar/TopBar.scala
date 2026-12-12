@@ -360,7 +360,7 @@ object TopBar {
     }
 
     @Subscribe
-    def onTabSwitched(event: TabSwitchedEvent): Unit = {
+    def onTabSwitched(event: TabSwitchedEvent.type): Unit = {
       setDisabled(App.root.getFrontendProject == null)
     }
   }

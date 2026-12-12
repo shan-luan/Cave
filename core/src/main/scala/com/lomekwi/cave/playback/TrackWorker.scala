@@ -147,7 +147,7 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
     State.Evaluate
   }
   @Subscribe
-  def onRefreshRequested(event: RefreshRequestEvent): Unit = {
+  def onRefreshRequested(event: RefreshRequestEvent.type): Unit = {
     update()
   }
   private[cave] def onTrackChanged(): Unit = {

@@ -19,14 +19,14 @@ class AudSink(private val session: ProjectSession) {
   }
 
   @Subscribe
-  def onProjectFronted(event: ProjectFrontedEvent): Unit = {
+  def onProjectFronted(event: ProjectFrontedEvent.type): Unit = {
     stopMixer()
     afm = new AudSink.AudMixer(session)
     currentFuture = App.workerExecutor.submit(afm)
   }
 
   @Subscribe
-  def onProjectBackgrounded(event: ProjectBackgroundedEvent): Unit = {
+  def onProjectBackgrounded(event: ProjectBackgroundedEvent.type): Unit = {
     stopMixer()
   }
 

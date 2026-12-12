@@ -155,7 +155,7 @@ final class ProjectSession(initial: Project) {
   }
 
   @Subscribe
-  def onProjectFronted(event: ProjectFrontedEvent): Unit = {
+  def onProjectFronted(event: ProjectFrontedEvent.type): Unit = {
     if (!active) {
       active = true
       Gdx.app.log("Project", ("项目 [".in(Zh) | "Project [".in(En)).str() + project.name + ("] 激活，开始轨道循环".in(Zh) | "] activated, starting track loop".in(En)).str())
@@ -164,7 +164,7 @@ final class ProjectSession(initial: Project) {
   }
 
   @Subscribe
-  def onProjectBackgrounded(event: ProjectBackgroundedEvent): Unit = {
+  def onProjectBackgrounded(event: ProjectBackgroundedEvent.type): Unit = {
     if (active) {
       active = false
       Gdx.app.log("Project", ("项目 [".in(Zh) | "Project [".in(En)).str() + project.name + ("] 后台化，停止轨道循环".in(Zh) | "] backgrounded, stopping track loop".in(En)).str())
