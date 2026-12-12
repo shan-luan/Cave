@@ -10,7 +10,6 @@ import com.lomekwi.cave.app.App
 import com.lomekwi.cave.pipeline.{Filter, Node, NodeGraphFilter}
 import com.lomekwi.cave.project.Id
 import com.lomekwi.cave.timeline.Segment
-import com.lomekwi.cave.ui.editpanel.EditPanel
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
@@ -35,26 +34,25 @@ final class NodeGraphPortEditor(port0: Node.InPort[?], owner: Node, segment: Seg
   add(button).pad(2f)
 
   private def openEditor(): Unit = {
-    val panel: EditPanel = App.root.getFrontendEditPanel
-    if (panel == null) {
+    val panel = App.root.getFrontendEditPanel
+    if (panel.isEmpty) {
       return
     }
+    val p = panel.get
     if (segment != null) {
-      val c = App.root.getFrontendSession
-      val currentSegment = if (c == null) segment else c.timeline.segment(segment.id).orNull
-      if (currentSegment != null) {
-        currentSegment.chain.filterById(filterId).collect { case nodeGraphFilter: NodeGraphFilter => nodeGraphFilter }.foreach { nodeGraphFilter =>
-          panel.tlTabs.openNodeEditor(nodeGraphFilter, Vector(NodeGraphFilter.InChain(currentSegment.id, filterId)))
+      val currentSegment = App.root.getFrontendSession.fold(Some(segment))(_.timeline.segment(segment.id))
+      currentSegment.foreach { cs =>
+        cs.chain.filterById(filterId).collect { case nodeGraphFilter: NodeGraphFilter => nodeGraphFilter }.foreach { nodeGraphFilter =>
+          p.tlTabs.openNodeEditor(nodeGraphFilter, Vector(NodeGraphFilter.InChain(cs.id, filterId)))
         }
       }
     } else {
-      val view = enclosingView
-      if (view != null) {
+      enclosingView.foreach { view =>
         val nodeId = view.currentGraph.idOf(owner)
         if (nodeId != Id.noId()) {
           view.currentGraph.nodes.get(nodeId) match {
             case Some(nodeGraphFilter: NodeGraphFilter) =>
-              panel.tlTabs.openNodeEditor(nodeGraphFilter, view.path :+ NodeGraphFilter.InGraph(nodeId))
+              p.tlTabs.openNodeEditor(nodeGraphFilter, view.path :+ NodeGraphFilter.InGraph(nodeId))
             case _ =>
           }
         }
@@ -62,15 +60,15 @@ final class NodeGraphPortEditor(port0: Node.InPort[?], owner: Node, segment: Seg
     }
   }
 
-  private def enclosingView: NodeEditorView = {
+  private def enclosingView: Option[NodeEditorView] = {
     var current: Actor = getParent
     while (current != null) {
       current match {
-        case view: NodeEditorView => return view
+        case view: NodeEditorView => return Some(view)
         case _ => current = current.getParent
       }
     }
-    null
+    None
   }
 
   override def control: Actor = button

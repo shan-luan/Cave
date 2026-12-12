@@ -12,7 +12,7 @@ import com.lomekwi.cave.pipeline.image.{TransNode, Transform, Transformable}
 import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.playback.RefreshRequestEvent
 import com.lomekwi.cave.task.ExportOptionsSet
-import com.lomekwi.cave.project.{Id, ProducedAt, ProjectSession}
+import com.lomekwi.cave.project.{Id, ProducedAt}
 import com.lomekwi.cave.timeline.Segment
 import com.lomekwi.cave.ui.Colors
 import space.earlygrey.shapedrawer.ShapeDrawer
@@ -70,21 +70,19 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
   this.product = frame0
   this.transformable = frame0
 
-  private def frameSegmentId: Id = {
-    val c = App.root.getFrontendSession
-    if (c == null) Id.noId() else c.producedAt.getOrDefault(product, ProducedAt(-1, Id.noId())).segmentId
-  }
+  private def frameSegmentId: Id =
+    App.root.getFrontendSession.fold(Id.noId())(_.producedAt.getOrDefault(product, ProducedAt(-1, Id.noId())).segmentId)
 
-  private def frameSegment: Segment = {
-    val c = App.root.getFrontendSession
-    if (c == null) null else c.timeline.segment(frameSegmentId).orNull
-  }
+  private def frameSegment: Option[Segment] =
+    App.root.getFrontendSession.flatMap(_.timeline.segment(frameSegmentId))
 
   addListener(new InputListener {
     override def touchDown(event: InputEvent, x: Float, y: Float, pointer: Int, button: Int): Boolean = {
       if (button != 0 || pointer != 0) return false
-      val segment = frameSegment
-      if (segment == null) return false
+      val segment = frameSegment match {
+        case Some(s) => s
+        case None => return false
+      }
 
       val handle = gizmo.hitHandle(event.getStageX, event.getStageY)
       if (handle != null && selected) {
@@ -111,8 +109,7 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
         updateGizmoDrag(event.getStageX, event.getStageY)
       } else {
         if (dragModifier == null && frameSegmentId != Id.noId()) {
-          val segment = frameSegment
-          if (segment != null) {
+          frameSegment.foreach { segment =>
             dragModifier = TransActor.findOrCreateTransNode(segment)
             startNodeDx = transValue(segment, dragModifier.dx).toFloat
             startNodeDy = transValue(segment, dragModifier.dy).toFloat
@@ -132,17 +129,16 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
         return
       }
       if (dragModifier != null && dragging) {
-        val c: ProjectSession = App.root.getFrontendSession
-        if (c != null) {
+        App.root.getFrontendSession.foreach { c =>
           c.touch()
           c.bus.post(RefreshRequestEvent)
         }
       }
       if (!dragging && !gizmoDragging) {
-        val segment: Segment = frameSegment
-        val editPanel = App.root.getFrontendEditPanel
-        if (segment != null && editPanel != null) {
-          editPanel.getTimelineView.selectSegment(frameSegmentId, Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))
+        if (frameSegment.isDefined) {
+          App.root.getFrontendEditPanel.foreach { editPanel =>
+            editPanel.getTimelineView.selectSegment(frameSegmentId, Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))
+          }
         }
       }
       dragModifier = null
@@ -436,8 +432,10 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
     }
 
     val segment = frameSegment
-    setTransValue(segment, dragModifier.scaleX, newScaleX)
-    setTransValue(segment, dragModifier.scaleY, newScaleY)
+    segment.foreach { s =>
+      setTransValue(s, dragModifier.scaleX, newScaleX)
+      setTransValue(s, dragModifier.scaleY, newScaleY)
+    }
 
     val scaleChangeW = newScaleX / gizmoStartScaleX
     val scaleChangeH = newScaleY / gizmoStartScaleY
@@ -458,8 +456,10 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
     if (dragFlipX) ddx = -ddx
     if (dragFlipY) ddy = -ddy
 
-    setTransValue(segment, dragModifier.dx, gizmoStartDx + ddx)
-    setTransValue(segment, dragModifier.dy, gizmoStartDy + ddy)
+    segment.foreach { s =>
+      setTransValue(s, dragModifier.dx, gizmoStartDx + ddx)
+      setTransValue(s, dragModifier.dy, gizmoStartDy + ddy)
+    }
 
     requestRefresh()
   }
@@ -479,14 +479,15 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
       delta = Math.round(delta / 15f) * 15f
     }
 
-    setTransValue(frameSegment, dragModifier.dRotation, gizmoStartRotation + delta)
+    frameSegment.foreach { segment =>
+      setTransValue(segment, dragModifier.dRotation, gizmoStartRotation + delta)
+    }
     requestRefresh()
   }
 
   private def finishGizmoDrag(): Unit = {
     if (dragModifier != null) {
-      val c: ProjectSession = App.root.getFrontendSession
-      if (c != null) {
+      App.root.getFrontendSession.foreach { c =>
         c.touch()
         c.bus.post(RefreshRequestEvent)
       }
@@ -509,22 +510,21 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
     var localDy = (-dx * dragSin + dy * dragCos) / dragScaleY
     if (dragFlipX) localDx = -localDx
     if (dragFlipY) localDy = -localDy
-    val segment = frameSegment
-    setTransValue(segment, dragModifier.dx, startNodeDx + localDx)
-    setTransValue(segment, dragModifier.dy, startNodeDy + localDy)
+    frameSegment.foreach { segment =>
+      setTransValue(segment, dragModifier.dx, startNodeDx + localDx)
+      setTransValue(segment, dragModifier.dy, startNodeDy + localDy)
+    }
     requestRefresh()
   }
 
   /** 拖拽改值后请求轨道线程重新求值。 */
   private def requestRefresh(): Unit = {
-    val c: ProjectSession = App.root.getFrontendSession
-    if (c != null) c.bus.post(RefreshRequestEvent)
+    App.root.getFrontendSession.foreach(_.bus.post(RefreshRequestEvent))
   }
 
   private def computeDragContext(): Unit = {
     var t = new Transform(0, 0, 0)
-    val segment = frameSegment
-    if (segment != null) {
+    frameSegment.foreach { segment =>
       val filters = segment.filters
       filters.takeWhile(f => !(f eq dragModifier)).foreach {
         case tf: TransNode =>
@@ -937,9 +937,8 @@ class TransActor(frame0: Transformable) extends Actor with Selectable {
   }
 
   private def setTransValue(segment: Segment, port: Node.InPort[Num], value: Double): Unit = {
-    if (segment != null) {
-      val c = App.root.getFrontendSession
-      if (c != null) c.updateSegment(segment.id)(_.setFilterDefault(port, Num(value)))
+    App.root.getFrontendSession.foreach { c =>
+      c.updateSegment(segment.id)(_.setFilterDefault(port, Num(value)))
     }
   }
 
@@ -982,8 +981,7 @@ object TransActor {
     findTransNode(segment) match {
       case null =>
         val tf = new TransNode(0, 0, 1, 1, 0)
-        val c = App.root.getFrontendSession
-        if (c != null) {
+        App.root.getFrontendSession.foreach { c =>
           c.updateSegment(segment.id)(_.attach(tf)(using c.idSource))
         }
         tf

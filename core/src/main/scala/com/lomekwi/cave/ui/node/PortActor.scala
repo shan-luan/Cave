@@ -154,14 +154,8 @@ trait PortActor extends Actor with PortHolder {
 
   /** 在所在画布中查找承载指定端口的端口圆点。 */
   protected def findPortActor(port: Node.Port): Option[PortActor] = {
-    val owner: NodeActor = findNodeActor
-    if (owner == null) {
-      None
-    } else {
-      val canvas = owner.getParent
-      if (canvas == null) {
-        None
-      } else {
+    findNodeActor.flatMap { owner =>
+      Option(owner.getParent).flatMap { canvas =>
         canvas.getChildren.asScala.iterator
           .collect { case card: NodeActor => card }
           .flatMap(_.getPortActor(port))
@@ -170,20 +164,18 @@ trait PortActor extends Actor with PortHolder {
     }
   }
 
-  protected def editorView: NodeEditorView = {
-    val owner: NodeActor = findNodeActor
-    if (owner == null) null else owner.nodeEditorView
-  }
+  protected def editorView: Option[NodeEditorView] =
+    findNodeActor.flatMap(_.nodeEditorView)
 
-  private def findNodeActor: NodeActor = {
+  private def findNodeActor: Option[NodeActor] = {
     var current: Actor = getParent
     while (current != null) {
       current match {
-        case card: NodeActor => return card
+        case card: NodeActor => return Some(card)
         case _ => current = current.getParent
       }
     }
-    null
+    None
   }
 
   private def isDotAt(x: Float, y: Float): Boolean = {
@@ -217,29 +209,30 @@ trait PortActor extends Actor with PortHolder {
 
   private def dropLink(stageX: Float, stageY: Float): Unit = {
     val stage = getStage
-    val view: NodeEditorView = editorView
-    if (stage != null && view != null) {
-      portActorAt(stage.hit(stageX, stageY, true)) match {
-        case Some(target) =>
-          (port, target.port) match {
-            case (in: Node.InPort[?], out: Node.OutPort[?]) => view.link(in, out)
-            case (out: Node.OutPort[?], in: Node.InPort[?]) => view.link(in, out)
-            case (in1: Node.InPort[?], in2: Node.InPort[?]) if target ne this =>
-              pendingPeer.foreach { peer =>
-                peer.port match {
-                  case out: Node.OutPort[?] =>
-                    view.link(in2, out)
-                    view.unlink(in1)
-                  case _ =>
+    if (stage != null) {
+      editorView.foreach { view =>
+        portActorAt(stage.hit(stageX, stageY, true)) match {
+          case Some(target) =>
+            (port, target.port) match {
+              case (in: Node.InPort[?], out: Node.OutPort[?]) => view.link(in, out)
+              case (out: Node.OutPort[?], in: Node.InPort[?]) => view.link(in, out)
+              case (in1: Node.InPort[?], in2: Node.InPort[?]) if target ne this =>
+                pendingPeer.foreach { peer =>
+                  peer.port match {
+                    case out: Node.OutPort[?] =>
+                      view.link(in2, out)
+                      view.unlink(in1)
+                    case _ =>
+                  }
                 }
-              }
-            case _ =>
-          }
-        case None =>
-          port match {
-            case in: Node.InPort[?] if pendingPeer.isDefined => view.unlink(in)
-            case _ =>
-          }
+              case _ =>
+            }
+          case None =>
+            port match {
+              case in: Node.InPort[?] if pendingPeer.isDefined => view.unlink(in)
+              case _ =>
+            }
+        }
       }
     }
   }

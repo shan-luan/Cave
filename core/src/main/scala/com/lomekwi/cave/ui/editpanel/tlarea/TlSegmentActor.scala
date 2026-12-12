@@ -13,19 +13,18 @@ import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.Colors
 
 import scala.collection.mutable
-import scala.compiletime.uninitialized
 
 /** 时间线上单个片段的可视化表示与交互入口。 */
 abstract class TlSegmentActor(initial: Segment) extends Actor {
   final val id: Id = initial.id
   private[tlarea] var segment: Segment = initial
-  private[tlarea] var track: Track = uninitialized
-  private[tlarea] var tl: TimelineView = uninitialized
+  private[tlarea] var track: Option[Track] = None
+  private[tlarea] var tl: Option[TimelineView] = None
   var dragSide: DragSide = DragSide.NONE
 
   private[tlarea] var firstX: Float = Float.NaN
   private[tlarea] var firstY: Float = Float.NaN
-  private var dragMembers: mutable.ArrayBuffer[Id] = uninitialized
+  private var dragMembers: Option[mutable.ArrayBuffer[Id]] = None
 
   private val scissors: Rectangle = new Rectangle()
   private val bounds: Rectangle = new Rectangle()
@@ -34,19 +33,13 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
   private var menuInitialized: Boolean = false
 
   /** 本片段占用的时间区间。 */
-  private[tlarea] def interval: Interval = {
-    if (track == null) null else track.interval(id)
-  }
+  private[tlarea] def interval: Interval = track.map(_.interval(id)).orNull
 
   /** 片段的 0 秒在时间轴中的位置。 */
-  private[tlarea] def origin: TimeAt = {
-    if (track == null) TimeAt.Zero else track.getOrigin(id)
-  }
+  private[tlarea] def origin: TimeAt = track.map(_.getOrigin(id)).getOrElse(TimeAt.Zero)
 
   /** 本片段所属的组。 */
-  private[tlarea] def group: SegmentGroup = {
-    if (tl == null) null else tl.timeline.getGroup(id).orNull
-  }
+  private[tlarea] def group: SegmentGroup = tl.flatMap(_.timeline.getGroup(id)).orNull
 
   addListener(new InputListener {
     final val edgeWidth: Float = 30
@@ -62,9 +55,9 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
       }
       val g: SegmentGroup = group
       if (g != null) {
-        for (memberId <- g) {
-          if (memberId != id) {
-            tl.actorById.get(memberId).foreach(_.setHovered(true))
+        tl.foreach { view =>
+          for (memberId <- g if memberId != id) {
+            view.actorById.get(memberId).foreach(_.setHovered(true))
           }
         }
       }
@@ -78,9 +71,9 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
       }
       val g: SegmentGroup = group
       if (g != null) {
-        for (memberId <- g) {
-          if (memberId != id) {
-            tl.actorById.get(memberId).foreach(_.setHovered(false))
+        tl.foreach { view =>
+          for (memberId <- g if memberId != id) {
+            view.actorById.get(memberId).foreach(_.setHovered(false))
           }
         }
       }
@@ -105,7 +98,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
         if (!alreadySelected) {
           timelineView.selectSegment(id, false)
         }
-        tl = timelineView
+        tl = Some(timelineView)
         initDrag(x, y)
         true
       } else {
@@ -116,9 +109,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
 
     override def touchDragged(event: InputEvent, x: Float, y: Float, pointer: Int): Unit = {
       viewCoords.set(event.getStageX, event.getStageY)
-      if (tl != null) {
-        tl.stageToLocalCoordinates(viewCoords)
-      }
+      tl.foreach(_.stageToLocalCoordinates(viewCoords))
       dragTo(viewCoords.x, viewCoords.y)
     }
 
@@ -168,31 +159,37 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
   }
 
   private def isSelected: Boolean = {
-    tl != null && tl.selectedSegments.contains(id)
+    tl.exists(_.selectedSegments.contains(id))
   }
 
   /** 开始拖拽会话。 */
   private[tlarea] def initDrag(diffToActorX: Float, diffToActorY: Float): Unit = {
     firstX = diffToActorX
     firstY = diffToActorY
-    tl.session.snapshot()
-    initDragMembers()
-    tl.draggingActor = this
+    tl.foreach { view =>
+      view.session.snapshot()
+      initDragMembers()
+      view.draggingActor = Some(this)
+    }
   }
 
   /** 拖拽中每帧更新片段。 */
   private[tlarea] def dragTo(viewX: Float, viewY: Float): Unit = {
-    if (tl == null || dragSide == DragSide.NONE) return
+    val view = tl match {
+      case Some(v) => v
+      case None => return
+    }
+    if (dragSide == DragSide.NONE) return
 
-    tl.snapIndicatorTime = None
+    view.snapIndicatorTime = None
 
     dragSide match {
       case DragSide.FRONT =>
         var target: Float = viewX
-        target = Math.max(target, tl.absoluteTimeToX(TimeAt.Zero))
-        handleFrontResize(snapResizeTime(tl.xToAbsoluteTime(target).max(TimeAt.Zero)))
+        target = Math.max(target, view.absoluteTimeToX(TimeAt.Zero))
+        handleFrontResize(snapResizeTime(view.xToAbsoluteTime(target).max(TimeAt.Zero)))
       case DragSide.BEHIND =>
-        val rawUpper: TimeAt = tl.xToAbsoluteTime(viewX).max(TimeAt.Zero)
+        val rawUpper: TimeAt = view.xToAbsoluteTime(viewX).max(TimeAt.Zero)
         handleBehindResize(snapResizeTime(rawUpper))
       case DragSide.MIDDLE =>
         val r = interval
@@ -201,25 +198,26 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
         val targetY: Float = viewY - firstY
 
         val duration: Duration = r.len
-        var target: TimeAt = tl.xToAbsoluteTime(targetX).max(TimeAt.Zero)
+        var target: TimeAt = view.xToAbsoluteTime(targetX).max(TimeAt.Zero)
         target = snapMoveTarget(target, duration)
 
-        val newTrack: Track = tl.timeline.getTrackOrCreate(Math.max(0, tl.yToTrackIndex(targetY + tl.view.trackHeight / 2)))
+        val newTrack: Track = view.timeline.getTrackOrCreate(Math.max(0, view.yToTrackIndex(targetY + view.view.trackHeight / 2)))
 
-        if (handleMiddleDrag(target, newTrack) != 0 && dragMembers.nonEmpty) {
-          val anchor = dragMembers.head
-          tl.timeline.findTrackOf(anchor).foreach { anchorTrack =>
-            firstX = viewX - tl.absoluteTimeToX(anchorTrack.interval(anchor).lo)
+        if (handleMiddleDrag(target, newTrack) != 0 && dragMembers.exists(_.nonEmpty)) {
+          val anchor = dragMembers.get.head
+          view.timeline.findTrackOf(anchor).foreach { anchorTrack =>
+            firstX = viewX - view.absoluteTimeToX(anchorTrack.interval(anchor).lo)
           }
         }
       case _ => ()
     }
 
-    tl.dirty = true
+    view.dirty = true
   }
 
   private def snapThreshold(): Duration = {
-    1.micros.max(tl.view.durationTime * (TlSegmentActor.SNAP_THRESHOLD_PX.toDouble / tl.getWidth))
+    val view = tl.get
+    1.micros.max(view.view.durationTime * (TlSegmentActor.SNAP_THRESHOLD_PX.toDouble / view.getWidth))
   }
 
   private def snapDisabled(): Boolean = {
@@ -231,15 +229,16 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     if (snapDisabled()) {
       rawTime
     } else {
-      val ignore: mutable.HashSet[Id] = mutable.HashSet.from(dragMembers)
-      if (dragMembers.nonEmpty) {
-        tl.timeline.findTrackOf(dragMembers.head).foreach { t =>
+      val view = tl.get
+      val ignore: mutable.HashSet[Id] = mutable.HashSet.from(dragMembers.getOrElse(Iterable.empty))
+      if (dragMembers.exists(_.nonEmpty)) {
+        view.timeline.findTrackOf(dragMembers.get.head).foreach { t =>
           ignore ++= t.iterator
         }
       }
-      val snapped: TimeAt = tl.timeline.snapTime(rawTime, snapThreshold(), ignore)
+      val snapped: TimeAt = view.timeline.snapTime(rawTime, snapThreshold(), ignore)
       if (snapped != rawTime) {
-        tl.snapIndicatorTime = Some(snapped)
+        view.snapIndicatorTime = Some(snapped)
       }
       snapped
     }
@@ -250,10 +249,11 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     if (snapDisabled()) {
       target
     } else {
+      val view = tl.get
       val ignore: mutable.HashSet[Id] = mutable.HashSet.empty
-      for (memberId <- dragMembers) {
+      for (memberId <- dragMembers.getOrElse(Iterable.empty)) {
         ignore += memberId
-        tl.timeline.findTrackOf(memberId).foreach { memberTrack =>
+        view.timeline.findTrackOf(memberId).foreach { memberTrack =>
           memberTrack.segment(memberId) match {
             case c: Content =>
               memberTrack.transitionBefore(c).foreach(t => ignore += t.id)
@@ -264,24 +264,24 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
         }
       }
       val srcEnd: TimeAt = target + duration
-      val snappedStart: TimeAt = tl.timeline.snapTime(target, snapThreshold(), ignore)
-      var snappedEnd: TimeAt = tl.timeline.snapTime(srcEnd, snapThreshold(), ignore) - duration
+      val snappedStart: TimeAt = view.timeline.snapTime(target, snapThreshold(), ignore)
+      var snappedEnd: TimeAt = view.timeline.snapTime(srcEnd, snapThreshold(), ignore) - duration
       if (snappedEnd < TimeAt.Zero) snappedEnd = TimeAt.Zero
       val startMoved: Boolean = snappedStart != target
       val endMoved: Boolean = snappedEnd != target
       if (startMoved && endMoved) {
         if ((snappedStart - target).abs <= (snappedEnd - target).abs) {
-          tl.snapIndicatorTime = Some(snappedStart)
+          view.snapIndicatorTime = Some(snappedStart)
           snappedStart
         } else {
-          tl.snapIndicatorTime = Some(snappedEnd + duration)
+          view.snapIndicatorTime = Some(snappedEnd + duration)
           snappedEnd
         }
       } else if (startMoved) {
-        tl.snapIndicatorTime = Some(snappedStart)
+        view.snapIndicatorTime = Some(snappedStart)
         snappedStart
       } else if (endMoved) {
-        tl.snapIndicatorTime = Some(snappedEnd + duration)
+        view.snapIndicatorTime = Some(snappedEnd + duration)
         snappedEnd
       } else {
         target
@@ -302,18 +302,18 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
 
   /** 结束拖拽会话。 */
   private[tlarea] def finishDrag(): Unit = {
-    if (tl != null) {
-      tl.draggingActor = null
-      tl.dirty = true
-      tl.snapIndicatorTime = None
-      dragMembers = null
+    tl.foreach { view =>
+      view.draggingActor = None
+      view.dirty = true
+      view.snapIndicatorTime = None
     }
+    dragMembers = None
   }
 
   /** 拖转场边缘就是拖某条内容边，左缘是右内容的起点，右缘是左内容的终点。 */
   private def resizeTarget(memberId: Id): Id = memberId match {
     case _ =>
-      tl.timeline.findTrackOf(memberId) match {
+      tl.get.timeline.findTrackOf(memberId) match {
         case None => memberId
         case Some(memberTrack) =>
           memberTrack.segment(memberId) match {
@@ -329,7 +329,8 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
 
   /** 收集参与拖拽的成员。 */
   private def initDragMembers(): Unit = {
-    val selected = tl.selectedSegments
+    val view = tl.get
+    val selected = view.selectedSegments
     val candidates = mutable.ArrayBuffer.empty[Id]
     if (selected.size > 1 && selected.contains(id)) {
       candidates += id
@@ -341,20 +342,26 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     }
 
     val replaceEdge = dragSide == DragSide.FRONT || dragSide == DragSide.BEHIND
-    dragMembers = mutable.ArrayBuffer.empty
+    val members = mutable.ArrayBuffer.empty[Id]
     for (m <- candidates) {
       val member = if (replaceEdge) resizeTarget(m) else m
-      if (tl.timeline.findTrackOf(member).isDefined && !dragMembers.contains(member)) {
-        dragMembers += member
+      if (view.timeline.findTrackOf(member).isDefined && !members.contains(member)) {
+        members += member
       }
     }
+    dragMembers = Some(members)
   }
 
   /** 整体移动一步，返回实际应用的轨道偏移。 */
   private def handleMiddleDrag(target: TimeAt, newTrack: Track): Int = {
+    val memberBuffer = dragMembers match {
+      case Some(m) => m
+      case None => return 0
+    }
+    val view = tl.get
     val placed: mutable.ArrayBuffer[(Id, Track)] = mutable.ArrayBuffer.empty
-    for (memberId <- dragMembers) {
-      tl.timeline.findTrackOf(memberId).foreach(t => placed += ((memberId, t)))
+    for (memberId <- memberBuffer) {
+      view.timeline.findTrackOf(memberId).foreach(t => placed += ((memberId, t)))
     }
     if (placed.isEmpty) return 0
     val members: mutable.ArrayBuffer[Id] = placed.map(_._1)
@@ -366,12 +373,12 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     val minIdx: Int = placed.iterator.map(_._2.index).min
     if (minIdx + trackDelta >= 0) {
       val currentStart0: TimeAt = firstTrack.interval(members.head).lo
-      val (moved, _) = tl.timeline.moveTime(members, target - currentStart0)(using tl.session.idSource)
-      tl.session.applyProject(_.withTimeline(moved))
+      val (moved, _) = view.timeline.moveTime(members, target - currentStart0)(using view.session.idSource)
+      view.session.applyProject(_.withTimeline(moved))
 
       if (trackDelta != 0) {
-        val (movedTrack, applied) = tl.timeline.moveTrack(members, trackDelta)(using tl.session.idSource)
-        tl.session.applyProject(_.withTimeline(movedTrack))
+        val (movedTrack, applied) = view.timeline.moveTrack(members, trackDelta)(using view.session.idSource)
+        view.session.applyProject(_.withTimeline(movedTrack))
         appliedTracks = applied
       }
     }
@@ -379,24 +386,34 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
   }
 
   private def handleFrontResize(newStart: TimeAt): Unit = {
-    if (dragMembers.isEmpty) return
-    val members: mutable.ArrayBuffer[Id] = mutable.ArrayBuffer.from(dragMembers)
+    val memberBuffer = dragMembers match {
+      case Some(m) => m
+      case None => return
+    }
+    if (memberBuffer.isEmpty) return
+    val members: mutable.ArrayBuffer[Id] = mutable.ArrayBuffer.from(memberBuffer)
+    val view = tl.get
     val first = members.head
-    tl.timeline.findTrackOf(first).foreach { firstTrack =>
+    view.timeline.findTrackOf(first).foreach { firstTrack =>
       val base = firstTrack.interval(first).lo
-      val (next, _) = tl.timeline.setStart(members, newStart - base)(using tl.session.idSource)
-      tl.session.applyProject(_.withTimeline(next))
+      val (next, _) = view.timeline.setStart(members, newStart - base)(using view.session.idSource)
+      view.session.applyProject(_.withTimeline(next))
     }
   }
 
   private def handleBehindResize(newEnd: TimeAt): Unit = {
-    if (dragMembers.isEmpty) return
-    val members: mutable.ArrayBuffer[Id] = mutable.ArrayBuffer.from(dragMembers)
+    val memberBuffer = dragMembers match {
+      case Some(m) => m
+      case None => return
+    }
+    if (memberBuffer.isEmpty) return
+    val members: mutable.ArrayBuffer[Id] = mutable.ArrayBuffer.from(memberBuffer)
+    val view = tl.get
     val first = members.head
-    tl.timeline.findTrackOf(first).foreach { firstTrack =>
+    view.timeline.findTrackOf(first).foreach { firstTrack =>
       val r = firstTrack.interval(first)
-      val (next, _) = tl.timeline.setEnd(members, newEnd - r.hi)(using tl.session.idSource)
-      tl.session.applyProject(_.withTimeline(next))
+      val (next, _) = view.timeline.setEnd(members, newEnd - r.hi)(using view.session.idSource)
+      view.session.applyProject(_.withTimeline(next))
     }
   }
 

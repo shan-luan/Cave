@@ -10,7 +10,6 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 
 import java.util.concurrent.locks.LockSupport
 import java.util.concurrent.{Future, Phaser}
-import scala.compiletime.uninitialized
 
 /**
  * 轨道线程，按时间独立推进播放头。
@@ -18,8 +17,8 @@ import scala.compiletime.uninitialized
 class TrackWorker(private val session: ProjectSession, private val index: Int) extends Runnable {
   private final val gapEvent: GapEvent = new GapEvent(index)
   lazy val sinkPhaser: Phaser = new Phaser(1)
-  var future: Future[?] = uninitialized
-  @volatile private var workerThread: Thread = uninitialized
+  var future: Option[Future[?]] = None
+  @volatile private var workerThread: Option[Thread] = None
   @volatile private var updateNeeded: Boolean = false
 
   private def timeline: Timeline = session.timeline
@@ -35,7 +34,7 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
   }
 
   override def run(): Unit = {
-    workerThread = Thread.currentThread()
+    workerThread = Some(Thread.currentThread())
     Gdx.app.log("Track" + index, ("轨道线程启动: ".in(Zh) | "Track thread started: ".in(En)).str() + timeline.getTrackOrCreate(index))
     try {
       var state: State = State.Evaluate
@@ -57,7 +56,7 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
           })
         }
     } finally {
-      workerThread = null
+      workerThread = None
       Gdx.app.log("Track" + index, ("轨道线程结束: ".in(Zh) | "Track thread finished: ".in(En)).str() + timeline.getTrackOrCreate(index))
     }
   }
@@ -154,10 +153,7 @@ class TrackWorker(private val session: ProjectSession, private val index: Int) e
     update()
   }
   private def update(): Unit = {
-    val t = workerThread
-    if (t != null) {
-      LockSupport.unpark(t)
-    }
+    workerThread.foreach(t => LockSupport.unpark(t))
     updateNeeded = true
   }
 }

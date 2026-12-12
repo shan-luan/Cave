@@ -26,7 +26,7 @@ class AudTransitionTrackTest extends GdxTestBase {
       if (product == null) {
         product = new Aud(AppAudioOut.SAMPLE_RATE)
       }
-      product.samples = Array.fill(Aud.SIZE)(fill)
+      product.samples = Some(Array.fill(Aud.SIZE)(fill))
       product
     }
 
@@ -63,6 +63,6 @@ class AudTransitionTrackTest extends GdxTestBase {
 
     val mixed = current.frameAt(transition, at(600)).asInstanceOf[Aud]
     val expected = 0.5f * math.cos(0.2f * math.Pi / 2).toFloat - 0.25f * math.sin(0.2f * math.Pi / 2).toFloat
-    assertEqualsFloat(mixed.samples(0), expected, 1e-5f)
+    assertEqualsFloat(mixed.samples.get(0), expected, 1e-5f)
   }
 }

@@ -53,52 +53,45 @@ final class NumPortEditor(port0: Node.InPort[?], segment: Segment) extends VisTa
     }
   }
 
-  private def currentSegment: Segment = {
+  private def currentSegment: Option[Segment] = {
     if (segment == null) {
-      null
+      None
     } else {
-      val c = App.root.getFrontendSession
-      if (c == null) segment else c.timeline.segment(segment.id).orNull
+      App.root.getFrontendSession.fold(Some(segment))(_.timeline.segment(segment.id))
     }
   }
 
-  private def editorView: NodeEditorView = {
+  private def editorView: Option[NodeEditorView] = {
     var current: Actor = getParent
     while (current != null) {
       current match {
-        case view: NodeEditorView => return view
+        case view: NodeEditorView => return Some(view)
         case _ => current = current.getParent
       }
     }
-    null
+    None
   }
 
-  private def defaultValue: Double = {
-    val current = currentSegment
-    if (current != null) {
-      current.defaultOf(port).asInstanceOf[Num].value
-    } else {
-      val view = editorView
-      if (view == null) port.defaultData.asInstanceOf[Num].value else view.defaultOf(port).asInstanceOf[Num].value
+  private def defaultValue: Double = currentSegment match {
+    case Some(current) => current.defaultOf(port).asInstanceOf[Num].value
+    case None => editorView match {
+      case Some(view) => view.defaultOf(port).asInstanceOf[Num].value
+      case None => port.defaultData.asInstanceOf[Num].value
     }
   }
 
   private def setDefaultValue(v: Double): Unit = {
     val current = currentSegment
     val c = App.root.getFrontendSession
-    if (current != null) {
-      if (c != null) {
-        c.updateSegment(current.id)(_.setFilterDefault(port, Num(v)))
-        c.bus.post(RefreshRequestEvent)
-      }
-    } else {
-      val view = editorView
-      if (view != null) {
-        view.setDefault(port, Num(v))
-      }
-      if (c != null) {
-        c.bus.post(RefreshRequestEvent)
-      }
+    current match {
+      case Some(seg) =>
+        c.foreach { s =>
+          s.updateSegment(seg.id)(_.setFilterDefault(port, Num(v)))
+          s.bus.post(RefreshRequestEvent)
+        }
+      case None =>
+        editorView.foreach(_.setDefault(port, Num(v)))
+        c.foreach(_.bus.post(RefreshRequestEvent))
     }
   }
 }

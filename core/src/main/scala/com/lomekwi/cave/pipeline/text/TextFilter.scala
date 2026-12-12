@@ -6,7 +6,6 @@ import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
 import java.util.regex.{Pattern, PatternSyntaxException}
-import scala.compiletime.uninitialized
 
 /**
  * 对 [[Text]] 的文本执行正则替换的滤镜。
@@ -16,8 +15,8 @@ class TextFilter extends Filter[Text] {
   private[text] final val regexIn: Node.InPort[Text] = new Node.InPort[Text](("正则".in(Zh) | "Regex".in(En)).str(), Text(""), classOf[Text])
   private[text] final val replaceIn: Node.InPort[Text] = new Node.InPort[Text](("替换".in(Zh) | "Replace".in(En)).str(), Text(""), classOf[Text])
 
-  @transient private var compiled: Pattern = uninitialized
-  @transient private var compiledFrom: String = uninitialized
+  @transient private var compiled: Option[Pattern] = None
+  @transient private var compiledFrom: Option[String] = None
 
   override val filterIn: FilterIn = new FilterIn(("输入".in(Zh) | "Input".in(En)).str())
 
@@ -48,13 +47,15 @@ class TextFilter extends Filter[Text] {
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
 
-  private def patternFor(regex: String): Pattern = {
-    if (compiled == null || compiledFrom != regex) {
-      compiled = Pattern.compile(regex)
-      compiledFrom = regex
+  private def patternFor(regex: String): Pattern =
+    compiled match {
+      case Some(p) if compiledFrom.contains(regex) => p
+      case _ =>
+        val p = Pattern.compile(regex)
+        compiled = Some(p)
+        compiledFrom = Some(regex)
+        p
     }
-    compiled
-  }
 
   def getRegex: String = regexIn.defaultData.text
 

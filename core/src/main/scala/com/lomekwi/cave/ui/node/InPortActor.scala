@@ -17,19 +17,11 @@ class InPortActor(port0: Node.InPort[?], editor: PortEditor & Actor) extends Con
   syncControl(animate = false)
 
   /** 输入端口只有一条连接，拖动即把它从原地提起。 */
-  override protected def detachForDrag(): Option[PortActor] = {
-    val view = editorView
-    if (view == null) {
-      None
-    } else {
-      view.prev(port).flatMap(findPortActor)
-    }
-  }
+  override protected def detachForDrag(): Option[PortActor] =
+    editorView.flatMap(_.prev(port)).flatMap(findPortActor)
 
-  private def isLinkedNow: Boolean = {
-    val view = editorView
-    view != null && view.prev(port).isDefined
-  }
+  private def isLinkedNow: Boolean =
+    editorView.exists(_.prev(port).isDefined)
 
   override def getAnchor(out: Vector2): Vector2 = {
     out.set(getX, getY + getHeight / 2f)

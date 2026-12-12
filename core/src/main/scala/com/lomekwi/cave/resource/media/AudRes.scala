@@ -21,8 +21,8 @@ import scala.compiletime.uninitialized
 class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
   var frameLength: Duration = scala.compiletime.uninitialized
 
-  @transient private var waveformerRef: Waveformer = uninitialized
-  @transient private var singleWaveform: SingleWaveform = uninitialized
+  @transient private var waveformerRef: Option[Waveformer] = None
+  @transient private var singleWaveform: Option[SingleWaveform] = None
 
   override protected def generateMetadata(metadataDecRes: DecRes[?]): Unit = {
     val adr = metadataDecRes.asInstanceOf[AudDecRes]
@@ -36,10 +36,11 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
   }
 
   private def getWaveformer: Waveformer = {
-    if (waveformerRef == null) {
-      waveformerRef = new Waveformer()
+    waveformerRef.getOrElse {
+      val w = new Waveformer()
+      waveformerRef = Some(w)
+      w
     }
-    waveformerRef
   }
 
   def waveformer(): Waveformer = {
@@ -48,7 +49,7 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
 
   override def getPreview(time: Duration): Texture = {
     getWaveformer.queueSlot(time)
-    getWaveformer.waveTex
+    getWaveformer.waveTex.orNull
   }
 
   override def getPreviewInterval: Duration = {
@@ -60,35 +61,32 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
   }
 
   private def getSingleWaveform: SingleWaveform = {
-    if (singleWaveform == null) {
-      singleWaveform = new SingleWaveform()
+    singleWaveform.getOrElse {
+      val w = new SingleWaveform()
+      singleWaveform = Some(w)
+      w
     }
-    singleWaveform
   }
 
   private def readObject(ois: ObjectInputStream): Unit = {
     ois.defaultReadObject()
-    waveformerRef = null
-    singleWaveform = null
+    waveformerRef = None
+    singleWaveform = None
   }
 
   override def close(): Unit = {
     super.close()
-    if (singleWaveform != null) {
-      singleWaveform.dispose()
-    }
+    singleWaveform.foreach(_.dispose())
   }
 
   private class SingleWaveform {
     import com.lomekwi.cave.resource.media.SingleWaveform.*
 
     private final val generating: AtomicBoolean = new AtomicBoolean(false)
-    @transient @volatile private var texture: Texture = uninitialized
+    @transient @volatile private var texture: Option[Texture] = None
 
     private[media] def get(): Texture = {
-      if (texture != null) {
-        texture
-      } else {
+      texture.getOrElse {
         if (generating.compareAndSet(false, true)) {
           App.workerExecutor.execute(() => generate())
         }
@@ -112,20 +110,20 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
         while (col < W && continueLoop) {
           val colEnd = duration * (col + 1).toLong / W
           dec.get(t, product)
-          val samples = product.samples
-          if (samples == null) {
-            continueLoop = false
-          } else {
-            for (s <- samples) {
-              val a = if (s < 0) -s else s
-              if (a > peaks(col)) {
-                peaks(col) = a
+          product.samples match {
+            case None =>
+              continueLoop = false
+            case Some(samples) =>
+              for (s <- samples) {
+                val a = if (s < 0) -s else s
+                if (a > peaks(col)) {
+                  peaks(col) = a
+                }
               }
-            }
-            t += frameLen
-            if (t >= colEnd) {
-              col += 1
-            }
+              t += frameLen
+              if (t >= colEnd) {
+                col += 1
+              }
           }
         }
 
@@ -141,11 +139,10 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
         }
         val fp = pm
         Gdx.app.postRunnable(() => {
-          if (texture != null) {
-            texture.dispose()
-          }
-          texture = new Texture(fp)
-          texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+          texture.foreach(_.dispose())
+          val t = new Texture(fp)
+          t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+          texture = Some(t)
           fp.dispose()
         })
       } catch {
@@ -157,10 +154,8 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
     }
 
     private[media] def dispose(): Unit = {
-      if (texture != null) {
-        texture.dispose()
-        texture = null
-      }
+      texture.foreach(_.dispose())
+      texture = None
     }
   }
 
@@ -173,7 +168,7 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
     final val texHeight: Int = (totalBuckets + texWidth - 1) / texWidth
 
     @transient var pixmap: Pixmap = uninitialized
-    @transient var waveTex: Texture = uninitialized
+    @transient var waveTex: Option[Texture] = None
     @transient private var queued: Array[Boolean] = uninitialized
     @transient @volatile var dirty: Boolean = false
 
@@ -192,8 +187,9 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
     pixmap.fill()
 
     Gdx.app.postRunnable(() => {
-      waveTex = new Texture(pixmap)
-      waveTex.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
+      val t = new Texture(pixmap)
+      t.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
+      waveTex = Some(t)
     })
 
     private[media] def queueSlot(time: Duration): Unit = {
@@ -251,8 +247,7 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
               try {
                 val t = bucketDuration * slots(i).toLong
                 dec.get(t, product)
-                val samples = product.samples
-                if (samples != null) {
+                product.samples.foreach { samples =>
                   var max = 0f
                   for (s <- samples) {
                     val abs = if (s < 0) -s else s

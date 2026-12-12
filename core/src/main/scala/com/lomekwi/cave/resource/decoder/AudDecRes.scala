@@ -56,7 +56,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
     }
 
     if (!isTimeLegal(time)) {
-      product.samples = null
+      product.samples = None
       return
     }
 
@@ -79,7 +79,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
       while (i < 50 && !found) {
         val f = grab()
         if (f == null || f.samples == null || f.samples.length == 0) {
-          product.samples = null
+          product.samples = None
           return
         }
         if (f.timestamp.micros + lengthPerFrame >= time) {
@@ -106,7 +106,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
       val f = grab()
       if (f == null || f.samples == null || f.samples.length == 0) {
         if (written == 0) {
-          product.samples = null
+          product.samples = None
           return
         }
         filling = false
@@ -128,7 +128,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
       }
     }
 
-    product.samples = output
+    product.samples = Some(output)
   }
 
   override protected def configure(): Unit = {

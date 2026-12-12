@@ -17,8 +17,10 @@ class TlAudSegmentActor(segment: Segment) extends TlSegmentActor(segment) {
 
     val res: AudRes = segment.source.asInstanceOf[AudSource].audRes
     val wf: res.Waveformer = res.waveformer()
-    val waveTex: Texture = wf.waveTex
-    if (waveTex == null) return
+    val waveTex: Texture = wf.waveTex match {
+      case Some(t) => t
+      case None => return
+    }
 
     val contentInterval = interval
     val contentOrigin = origin

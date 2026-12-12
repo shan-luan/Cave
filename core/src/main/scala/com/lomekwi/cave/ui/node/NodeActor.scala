@@ -61,7 +61,7 @@ class NodeActor(node0: Node) extends Card(node0.name) {
 
     override def touchDown(event: InputEvent, x: Float, y: Float, pointer: Int, button: Int): Boolean = {
       // 在端口编辑器的文本框上拖拽是在选字，不该把节点一起拖走
-      if (nodeEditorView == null || TextInputs.contains(event.getTarget) || !super.touchDown(event, x, y, pointer, button)) {
+      if (nodeEditorView.isEmpty || TextInputs.contains(event.getTarget) || !super.touchDown(event, x, y, pointer, button)) {
         false
       } else {
         grabX = x
@@ -78,10 +78,7 @@ class NodeActor(node0: Node) extends Card(node0.name) {
 
     override def dragStop(event: InputEvent, x: Float, y: Float, pointer: Int): Unit = {
       if (getX != startX || getY != startY) {
-        val view: NodeEditorView = nodeEditorView
-        if (view != null) {
-          view.setPosition(node, new Vector2(getX, getY))
-        }
+        nodeEditorView.foreach(_.setPosition(node, new Vector2(getX, getY)))
       }
     }
   }
@@ -104,18 +101,14 @@ class NodeActor(node0: Node) extends Card(node0.name) {
   }
 
   override protected def close(): Unit = {
-    val view: NodeEditorView = nodeEditorView
-    if (view != null) {
-      view.removeNode(node)
-    }
+    nodeEditorView.foreach(_.removeNode(node))
     remove()
   }
 
-  def nodeEditorView: NodeEditorView = {
+  def nodeEditorView: Option[NodeEditorView] = {
     Option(getParent)
       .flatMap(parent => Option(parent.getParent))
       .flatMap(parent => Option(parent.getParent))
       .collect { case view: NodeEditorView => view }
-      .orNull
   }
 }

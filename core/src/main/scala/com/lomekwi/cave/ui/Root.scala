@@ -88,8 +88,8 @@ class Root extends ApplicationListener {
 
     multiplexer.addProcessor(0, new InputProcessor {
       override def keyDown(keycode: Int): Boolean = {
-        val session: ProjectSession = getFrontendSession
-        val ep: EditPanel = getFrontendEditPanel
+        val session = getFrontendSession
+        val ep = getFrontendEditPanel
         if (App.shortcutManager.isActive(TopBar.TopActions.NEW)) {
           topBar.performNew()
           true
@@ -99,7 +99,7 @@ class Root extends ApplicationListener {
         } else if (App.shortcutManager.isActive(TopBar.TopActions.CLOSE)) {
           topBar.performClose()
           true
-        } else if (session == null) {
+        } else if (session.isEmpty) {
           false
         } else if (App.shortcutManager.isActive(TopBar.TopActions.SAVE)) {
           topBar.performSave()
@@ -110,12 +110,12 @@ class Root extends ApplicationListener {
         } else if (isTextInputFocused) {
           false
         } else if (App.shortcutManager.isActive(TimelineView.Actions.UNDO)) {
-          session.undo.undo()
-          if (ep != null) ep.getTimelineView.markTimelineDirty()
+          session.get.undo.undo()
+          ep.foreach(_.getTimelineView.markTimelineDirty())
           true
         } else if (App.shortcutManager.isActive(TimelineView.Actions.REDO)) {
-          session.undo.redo()
-          if (ep != null) ep.getTimelineView.markTimelineDirty()
+          session.get.undo.redo()
+          ep.foreach(_.getTimelineView.markTimelineDirty())
           true
         } else {
           false
@@ -286,28 +286,29 @@ class Root extends ApplicationListener {
     skin
   }
 
-  def getFrontendProject: Project = tabbedPane.getActiveTab match {
-    case tab: ProjectTab => tab.project
-    case _ => null
+  def getFrontendProject: Option[Project] = tabbedPane.getActiveTab match {
+    case tab: ProjectTab => Some(tab.project)
+    case _ => None
   }
 
-  def getFrontendSession: ProjectSession = tabbedPane.getActiveTab match {
-    case tab: ProjectTab => tab.session
-    case _ => null
+  def getFrontendSession: Option[ProjectSession] = tabbedPane.getActiveTab match {
+    case tab: ProjectTab => Some(tab.session)
+    case _ => None
   }
 
-  def getFrontendEditPanel: EditPanel = tabbedPane.getActiveTab match {
-    case tab: ProjectTab => tab.editPanel
-    case _ => null
+  def getFrontendEditPanel: Option[EditPanel] = tabbedPane.getActiveTab match {
+    case tab: ProjectTab => Some(tab.editPanel)
+    case _ => None
   }
 
   /** 处理从系统桌面或文件管理器拖入窗口的文件，为前台项目创建媒体资源 */
   def importDroppedFiles(paths: Array[String]): Unit = {
     val session = getFrontendSession
-    if (session == null) {
+    if (session.isEmpty) {
       toastManager.show(("请先打开或新建项目".in(Zh) | "Please open or create a project first".in(En)).str(), 2f)
       return
     }
+    val s = session.get
     var imported = 0
     val failed = mutable.ArrayBuffer[String]()
     for (path <- paths) {
@@ -317,7 +318,7 @@ class Root extends ApplicationListener {
         failed += file.getName
       } else {
         try {
-          session.sourceFactory.ensureResources(file)
+          s.sourceFactory.ensureResources(file)
           imported += 1
         } catch {
           case e: Exception =>

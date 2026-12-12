@@ -5,8 +5,6 @@ import com.lomekwi.cave.project.Id
 import com.lomekwi.cave.timeline.Segment
 
 private[inspector] object SegmentLookup {
-  def resolve(id: Id): Segment = {
-    val session = App.root.getFrontendSession
-    if (session == null) null else session.timeline.segment(id).orNull
-  }
+  def resolve(id: Id): Option[Segment] =
+    App.root.getFrontendSession.flatMap(_.timeline.segment(id))
 }

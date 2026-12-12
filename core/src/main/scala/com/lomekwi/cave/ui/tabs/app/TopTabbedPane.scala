@@ -9,31 +9,34 @@ import com.lomekwi.cave.project.ProjectLoadedEvent
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.playback.PlayState
 import com.lomekwi.cave.ui.widget.AutoHideTabbedPane
-import scala.compiletime.uninitialized
 
 class TopTabbedPane extends AutoHideTabbedPane {
-  private var currentProjectTab: ProjectTab = uninitialized
+  private var currentProjectTab: Option[ProjectTab] = None
 
   {
     App.appEventBus.register(this)
     addListener(new TabbedPaneListener {
       override def switchedTab(tab: Tab): Unit = {
-        if (currentProjectTab != null && (currentProjectTab ne tab)) {
-          currentProjectTab.session.playhead.state = PlayState.Paused
+        currentProjectTab.foreach { current =>
+          if (current ne tab) {
+            current.session.playhead.state = PlayState.Paused
+          }
         }
 
         App.root.majorArea.setActor(tab.getContentTable)
 
-        if (currentProjectTab != null && (currentProjectTab ne tab)) {
-          currentProjectTab.session.bus.post(ProjectBackgroundedEvent)
+        currentProjectTab.foreach { current =>
+          if (current ne tab) {
+            current.session.bus.post(ProjectBackgroundedEvent)
+          }
         }
 
         tab match {
           case pt: ProjectTab =>
-            currentProjectTab = pt
+            currentProjectTab = Some(pt)
             pt.session.bus.post(ProjectFrontedEvent)
           case _ =>
-            currentProjectTab = null
+            currentProjectTab = None
         }
 
         App.appEventBus.post(TabSwitchedEvent)
@@ -44,8 +47,8 @@ class TopTabbedPane extends AutoHideTabbedPane {
           case pt: ProjectTab =>
             pt.session.playhead.state = PlayState.Paused
             pt.session.bus.post(ProjectBackgroundedEvent)
-            if (currentProjectTab eq tab) {
-              currentProjectTab = null
+            if (currentProjectTab.contains(pt)) {
+              currentProjectTab = None
             }
           case _ =>
         }

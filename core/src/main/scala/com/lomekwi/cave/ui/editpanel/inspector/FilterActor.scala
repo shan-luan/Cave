@@ -20,7 +20,7 @@ import scala.jdk.CollectionConverters.*
  * 标题栏上下交换与拖拽重排。类型 → widget 的映射由 [[CardWidgetsRegistry]] 维护。
  */
 final class FilterActor(private val id: Id, private val filter: Filter[?]) extends Card(filter.name) {
-  private def segment: Segment = SegmentLookup.resolve(id)
+  private def segment: Option[Segment] = SegmentLookup.resolve(id)
 
   private var rebuildCallback: Runnable = uninitialized
   private var dragging: Boolean = false
@@ -63,13 +63,15 @@ final class FilterActor(private val id: Id, private val filter: Filter[?]) exten
       }
     }
   })
-  for (in <- filter.inPorts) {
-    // 链端口由 [[filter]] 自身持有，其约束取决于链路而非参数类型，不作为卡片参数编辑
-    if (in != filter.filterIn) {
-      val widget = App.cardWidgetsRegistry.createEditor(in, segment, filter)
-      // 未注册该端口类型的 widget，不显示
-      if (widget != null) {
-        add(widget).growX().pad(2).row()
+  segment.foreach { segment =>
+    for (in <- filter.inPorts) {
+      // 链端口由 [[filter]] 自身持有，其约束取决于链路而非参数类型，不作为卡片参数编辑
+      if (in != filter.filterIn) {
+        val widget = App.cardWidgetsRegistry.createEditor(in, segment, filter)
+        // 未注册该端口类型的 widget，不显示
+        if (widget != null) {
+          add(widget).growX().pad(2).row()
+        }
       }
     }
   }
@@ -95,13 +97,12 @@ final class FilterActor(private val id: Id, private val filter: Filter[?]) exten
   }
 
   private def move(up: Boolean): Unit = {
-    val filters = if (segment == null) null else segment.filters
-    if (filters != null) {
+    segment.foreach { segment =>
+      val filters = segment.filters
       val index = filters.indexOf(filter)
       val target = if (up) index - 1 else index + 1
       if (index >= 0 && target >= 0 && target < filters.size) {
-        val c = App.root.getFrontendSession
-        if (c != null) {
+        App.root.getFrontendSession.foreach { c =>
           c.updateSegment(segment.id)(_.moveFilter(filter, target))
           c.bus.post(RefreshRequestEvent)
         }
@@ -114,11 +115,14 @@ final class FilterActor(private val id: Id, private val filter: Filter[?]) exten
 
   /** 拖拽结束后，按卡片与其他过滤器卡片的垂直位置计算目标索引并重排。 */
   private def doReorder(): Unit = {
-    if (segment == null) return
+    val seg = segment match {
+      case Some(s) => s
+      case None => return
+    }
     val p = getParent
     p match {
       case content: VisTable =>
-        val filters = segment.filters
+        val filters = seg.filters
         val myIndex = filters.indexOf(filter)
         if (myIndex < 0) return
 
@@ -132,9 +136,8 @@ final class FilterActor(private val id: Id, private val filter: Filter[?]) exten
 
         if (target == myIndex) return
 
-        val c = App.root.getFrontendSession
-        if (c != null) {
-          c.updateSegment(segment.id)(_.moveFilter(filter, target))
+        App.root.getFrontendSession.foreach { c =>
+          c.updateSegment(seg.id)(_.moveFilter(filter, target))
           c.bus.post(RefreshRequestEvent)
         }
       case _ =>
@@ -142,12 +145,10 @@ final class FilterActor(private val id: Id, private val filter: Filter[?]) exten
   }
 
   override def close(): Unit = {
-    val current = segment
-    if (current != null) {
+    segment.foreach { current =>
       val index = current.filters.indexOf(filter)
       if (index >= 0) {
-        val c = App.root.getFrontendSession
-        if (c != null) {
+        App.root.getFrontendSession.foreach { c =>
           c.updateSegment(id)(_.removeFilter(filter))
           c.bus.post(RefreshRequestEvent)
         }

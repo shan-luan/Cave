@@ -27,7 +27,7 @@ class AudSource(val audRes: AudRes) extends Source[Aud] {
 
     try {
       audRes.get(java.lang.Long.valueOf(segment.id.value), time, product)
-      if (product.samples == null) null else product
+      if (product.samples.isEmpty) null else product
     } catch {
       case e: Exception =>
         throw new RuntimeException(e)

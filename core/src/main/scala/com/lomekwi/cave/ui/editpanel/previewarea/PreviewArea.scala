@@ -19,7 +19,6 @@ import com.lomekwi.cave.ui.widget.PanZoomCanvas
 import com.lomekwi.cave.util.niceInterval
 
 import scala.collection.mutable
-import scala.compiletime.uninitialized
 import scala.jdk.CollectionConverters.*
 
 class PreviewArea(private final val session: ProjectSession) extends Group with Focusable {
@@ -29,7 +28,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   private final val products: mutable.ArrayBuffer[Renderable] = mutable.ArrayBuffer.empty[Renderable]
   private var refViewportArea: Float = -1f
   private var lastWidth: Float = 0
-  private var exportOpts: ExportOptionsSet = uninitialized
+  private var exportOpts: Option[ExportOptionsSet] = None
   private var lastHeight: Float = 0
 
   session.bus.register(this)
@@ -51,8 +50,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
 
       override def clicked(event: InputEvent, x: Float, y: Float): Unit = {
         if (!event.getTarget.isInstanceOf[TransActor]) {
-          val editPanel = App.root.getFrontendEditPanel
-          if (editPanel != null) {
+          App.root.getFrontendEditPanel.foreach { editPanel =>
             val timelineView = editPanel.getTimelineView
             timelineView.clearSelection()
           }
@@ -171,18 +169,22 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
 
   @Subscribe
   def onExportPresetsChanged(e: ExportPresetsChangedEvent.type): Unit = {
-    exportOpts = null
+    exportOpts = None
   }
 
   private def drawPresetOutlines(): Unit = {
-    if (exportOpts == null) exportOpts = ExportOptionsSet.load()
+    val opts = exportOpts.getOrElse {
+      val loaded = ExportOptionsSet.load()
+      exportOpts = Some(loaded)
+      loaded
+    }
     val drawer = App.root.shapeDrawer
     val ox = getX + canvas.getX
     val oy = getY + canvas.getY
     val s = canvas.getScaleX
-    for (opts <- exportOpts.presets.asScala) {
-      if (!(opts.width <= 0 || opts.height <= 0)) {
-        drawer.rectangle(ox, oy, opts.width * s, opts.height * s, Colors.PREVIEW_GUIDE, 1f)
+    for (preset <- opts.presets.asScala) {
+      if (!(preset.width <= 0 || preset.height <= 0)) {
+        drawer.rectangle(ox, oy, preset.width * s, preset.height * s, Colors.PREVIEW_GUIDE, 1f)
       }
     }
   }

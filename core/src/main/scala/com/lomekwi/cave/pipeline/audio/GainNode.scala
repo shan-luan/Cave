@@ -19,11 +19,12 @@ class GainNode extends Filter[Aud] {
       val product: Aud = filterIn.getData(context)
       if (product != null) {
         val gainValue = gain.getData(context).value.toFloat
-        val samples = product.samples
-        var i = 0
-        while (i < samples.length) {
-          samples(i) *= gainValue
-          i += 1
+        product.samples.foreach { samples =>
+          var i = 0
+          while (i < samples.length) {
+            samples(i) *= gainValue
+            i += 1
+          }
         }
       }
       product

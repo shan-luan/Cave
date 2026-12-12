@@ -77,17 +77,14 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
 
   //FIXME：端口绘制/act 每次访问都走一遍 graphFor（扫 timeline + 路径下探），应按 version 缓存。
   private def currentNgf: NodeGraphFilter = {
-    val c = App.root.getFrontendSession
-    if (c == null) fallbackNgf else c.graphFor(path).getOrElse(fallbackNgf)
+    App.root.getFrontendSession.fold(fallbackNgf)(_.graphFor(path).getOrElse(fallbackNgf))
   }
 
   private def update(newGraph: NodeGraph): Unit = {
     val next = currentNgf.withInnerNodes(newGraph)
-    val c = App.root.getFrontendSession
-    if (c != null) {
-      c.commitGraph(path, next)
-    } else {
-      fallbackNgf = next
+    App.root.getFrontendSession match {
+      case Some(c) => c.commitGraph(path, next)
+      case None => fallbackNgf = next
     }
   }
 
@@ -191,8 +188,7 @@ class NodeEditorView(initial: NodeGraphFilter, val path: Vector[NodeGraphFilter.
   }
 
   private def buildNodeMenu(): Unit = {
-    val c = App.root.getFrontendSession
-    if (c != null) {
+    App.root.getFrontendSession.foreach { c =>
       val ids: IdSource = c.idSource
       for (i <- 0 until App.nodeRegistry.getCount) {
         val name: String = App.nodeRegistry.nameOf(i)

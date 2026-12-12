@@ -74,8 +74,7 @@ class TopBar extends MenuBar {
     fileMenu.addSeparator()
 
     fileMenu.addItem(new MenuItemP(("导出".in(Zh) | "Export".in(En)).str(), new ChangeListenerX(() => {
-      val session = App.root.getFrontendSession
-      if (session != null) {
+      App.root.getFrontendSession.foreach { session =>
         App.root.showDialog(new ExportDialog(session))
       }
     })))
@@ -92,22 +91,18 @@ class TopBar extends MenuBar {
     val editMenu: Menu = new MenuX(("编辑".in(Zh) | "Edit".in(En)).str())
 
     val undoItem: MenuItem = new MenuItemP(("撤销".in(Zh) | "Undo".in(En)).str(), new ChangeListenerX(() => {
-      val session = App.root.getFrontendSession
-      if (session != null) {
+      App.root.getFrontendSession.foreach { session =>
         session.undo.undo()
-        val ep = App.root.getFrontendEditPanel
-        if (ep != null) ep.getTimelineView.markTimelineDirty()
+        App.root.getFrontendEditPanel.foreach(_.getTimelineView.markTimelineDirty())
       }
     }))
     undoItem.setShortcut(TimelineView.Actions.UNDO.defaultKeys()*)
     editMenu.addItem(undoItem)
 
     val redoItem: MenuItem = new MenuItemP(("重做".in(Zh) | "Redo".in(En)).str(), new ChangeListenerX(() => {
-      val session = App.root.getFrontendSession
-      if (session != null) {
+      App.root.getFrontendSession.foreach { session =>
         session.undo.redo()
-        val ep = App.root.getFrontendEditPanel
-        if (ep != null) ep.getTimelineView.markTimelineDirty()
+        App.root.getFrontendEditPanel.foreach(_.getTimelineView.markTimelineDirty())
       }
     }))
     redoItem.setShortcut(TimelineView.Actions.REDO.defaultKeys()*)
@@ -167,10 +162,7 @@ class TopBar extends MenuBar {
 
     addMenu(new MenuX(("视图".in(Zh) | "View".in(En)).str())
       .withItem(new MenuItemP(("复位".in(Zh) | "Reset View".in(En)).str(), new ChangeListenerX(() => {
-        val editPanel = App.root.getFrontendEditPanel
-        if (editPanel != null) {
-          editPanel.previewArea.resetView()
-        }
+        App.root.getFrontendEditPanel.foreach(_.previewArea.resetView())
       })))
     )
 
@@ -244,8 +236,7 @@ class TopBar extends MenuBar {
 
   def performSave(): Unit = {
     try {
-      val session = App.root.getFrontendSession
-      if (session != null) {
+      App.root.getFrontendSession.foreach { session =>
         if (session.savePath.isEmpty) {
           val conf: NativeFileChooserConfiguration = new NativeFileChooserConfiguration()
           conf.title = ("选择保存位置...".in(Zh) | "Choose Save Location...".in(En)).str()
@@ -256,8 +247,7 @@ class TopBar extends MenuBar {
           fileChooser.chooseFile(conf, new NativeFileChooserCallback {
             override def onFileChosen(file: FileHandle): Unit = {
               try {
-                val c = App.root.getFrontendSession
-                if (c != null) {
+                App.root.getFrontendSession.foreach { c =>
                   Project.save(c, file)
                   App.root.toastManager.show(("项目已保存".in(Zh) | "Project saved".in(En)).str(), toastTimeOut)
                 }
@@ -282,7 +272,7 @@ class TopBar extends MenuBar {
 
   def performSaveAs(): Unit = {
     try {
-      if (App.root.getFrontendSession != null) {
+      App.root.getFrontendSession.foreach { _ =>
         val conf: NativeFileChooserConfiguration = new NativeFileChooserConfiguration()
         conf.title = ("选择保存位置...".in(Zh) | "Choose Save Location...".in(En)).str()
         if (Gdx.app.getType == Application.ApplicationType.Android) {
@@ -292,8 +282,7 @@ class TopBar extends MenuBar {
         fileChooser.chooseFile(conf, new NativeFileChooserCallback {
           override def onFileChosen(file: FileHandle): Unit = {
             try {
-              val c = App.root.getFrontendSession
-              if (c != null) {
+              App.root.getFrontendSession.foreach { c =>
                 Project.save(c, file)
                 App.root.toastManager.show(("项目已保存".in(Zh) | "Project saved".in(En)).str(), toastTimeOut)
               }
@@ -361,7 +350,7 @@ object TopBar {
 
     @Subscribe
     def onTabSwitched(event: TabSwitchedEvent.type): Unit = {
-      setDisabled(App.root.getFrontendProject == null)
+      setDisabled(App.root.getFrontendProject.isEmpty)
     }
   }
 }

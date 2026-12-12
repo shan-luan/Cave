@@ -48,7 +48,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
   private final val captureListener: TlCaptureListener = new TlCaptureListener(this)
 
   /** 当前有拖拽会话的片段。 */
-  private[tlarea] var draggingActor: TlSegmentActor = uninitialized
+  private[tlarea] var draggingActor: Option[TlSegmentActor] = None
 
   /** [[TimelineView.Actions.SEEK]] 快捷键按住时的刷动会话标志。 */
   private var seekScrubbing: Boolean = false
@@ -145,12 +145,12 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
         seekScrubbing = false
       }
 
-      if (draggingActor != null || inputListener.scrubbing || marqueeActive) {
+      if (draggingActor.isDefined || inputListener.scrubbing || marqueeActive) {
         pointer.set(Gdx.input.getX.toFloat, Gdx.input.getY.toFloat)
         getStage.screenToStageCoordinates(pointer)
         stageToLocalCoordinates(pointer)
 
-        if (draggingActor != null) draggingActor.dragTo(pointer.x, pointer.y)
+        draggingActor.foreach(_.dragTo(pointer.x, pointer.y))
         if (inputListener.scrubbing) seekPlayheadAtX(pointer.x)
         if (marqueeActive) {
           marqueeEndX = pointer.x
@@ -175,8 +175,8 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
           val id = s.id
           val actor = actorById.getOrElseUpdate(id, s.getTlSegmentActor)
           nextActors(id) = actor
-          actor.tl = this
-          actor.track = track
+          actor.tl = Some(this)
+          actor.track = Some(track)
           actor.segment = track.segment(id)
           val r = track.interval(id)
           actor.setPosition(
@@ -301,7 +301,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
     val stage = getStage
     if (stage == null) return
     App.copyManager.clipboard match {
-      case template: PasteTemplate =>
+      case Some(template: PasteTemplate) =>
         val local = stageToLocalCoordinates(
           stage.screenToStageCoordinates(pointer.set(Gdx.input.getX.toFloat, Gdx.input.getY.toFloat)))
         val baseTime = xToAbsoluteTime(local.x).max(TimeAt.Zero)

@@ -14,7 +14,6 @@ import java.io.File
 
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
-import scala.compiletime.uninitialized
 
 class FileTreeNode(file: File) extends Tree.Node[FileTreeNode, File, VisLabel]() {
   private var childrenLoaded: Boolean = false
@@ -63,22 +62,16 @@ class FileTreeNode(file: File) extends Tree.Node[FileTreeNode, File, VisLabel]()
     }
   }
   private class DraggableLabel(text: String) extends VisLabel(text) {
-    private var dragActor: VisLabel = uninitialized
     App.root.dragAndDrop.addSource(new DragAndDrop.Source(this) {
       override def dragStart(event: InputEvent, x: Float, y: Float, pointer: Int): DragAndDrop.Payload = {
         val payload = new DragAndDrop.Payload()
         payload.setObject(getValue)
 
-        dragActor = new VisLabel(getText.toString)
-        payload.setDragActor(dragActor)
+        payload.setDragActor(new VisLabel(getText.toString))
         payload
       }
       override def drag(event: InputEvent, x: Float, y: Float, pointer: Int): Unit = {
         super.drag(event, x, y, pointer)
-      }
-
-      override def dragStop(event: InputEvent, x: Float, y: Float, pointer: Int, payload: DragAndDrop.Payload, target: DragAndDrop.Target): Unit = {
-        dragActor = null
       }
     })
   }

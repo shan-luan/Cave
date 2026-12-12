@@ -21,7 +21,7 @@ class SubtitleSource(text: String) extends Source[Subtitle] {
   private[subtitle] final val textIn: Node.InPort[Text] = new Node.InPort[Text](("文本".in(Zh) | "Text".in(En)).str(), Text(text), classOf[Text]) {}
   private[subtitle] final val fontSizeIn: Node.InPort[Num] = new Node.InPort[Num](("字号".in(Zh) | "Font Size".in(En)).str(), Num(48.0), classOf[Num]) {}
   @transient private var fontRes: FontRes = uninitialized
-  @transient private var font: BitmapFont = uninitialized
+  @transient private var font: Option[BitmapFont] = None
   // 已生成的字体字号，用于检测端口字号被外部修改后需要重建字体
   @transient private var generatedFontSize: Int = 0
   @volatile @transient private var initialized: Boolean = false
@@ -68,7 +68,7 @@ class SubtitleSource(text: String) extends Source[Subtitle] {
   }
 
   private def invalidateFont(): Unit = {
-    font = null
+    font = None
     initialized = false
   }
 
@@ -78,16 +78,16 @@ class SubtitleSource(text: String) extends Source[Subtitle] {
     }
     lastTrackIndex = track.index
     val fontSize = getFontSize(segment)
-    if (font != null && generatedFontSize != fontSize) {
+    if (font.isDefined && generatedFontSize != fontSize) {
       // spinner 等外部直接改了端口值，丢弃旧字体并重建帧
-      font = null
+      font = None
       initialized = false
     }
     if (!initialized) {
       val cd = new CountDownLatch(1)
       Gdx.app.postRunnable(() => {
-        if (font == null) {
-          font = fontRes.getFont(fontSize)
+        if (font.isEmpty) {
+          font = Some(fontRes.getFont(fontSize))
           generatedFontSize = fontSize
         }
         initialized = true
@@ -103,7 +103,8 @@ class SubtitleSource(text: String) extends Source[Subtitle] {
       product = null
     }
     val text = getText(segment)
-    product = if (product == null) new Subtitle(text, font) else product.withText(text).withFont(font)
+    val f = font.orNull
+    product = if (product == null) new Subtitle(text, f) else product.withText(text).withFont(f)
     product.transform = new Transform(0, 0, 0)
     product
   }

@@ -9,10 +9,9 @@ import org.bytedeco.javacv.Frame
 import java.nio.ByteBuffer
 
 import org.bytedeco.ffmpeg.global.avutil.AV_PIX_FMT_RGBA
-import scala.compiletime.uninitialized
 
 class ImgDecRes(segment: ImgRes) extends DecRes[Img](segment) {
-  var cachedPixels: ByteBuffer = uninitialized
+  var cachedPixels: Option[ByteBuffer] = None
   var unpackRowLength: Int = 0
 
   override def grab(): Frame = {
@@ -55,8 +54,8 @@ class ImgDecRes(segment: ImgRes) extends DecRes[Img](segment) {
     if (!initialized) {
       start()
     }
-    if (cachedPixels != null) {
-      product.setPixels(cachedPixels)
+    if (cachedPixels.isDefined) {
+      product.setPixels(cachedPixels.get)
     } else {
       val grabbed = grab()
       if (grabbed != null && grabbed.image != null && grabbed.image(0) != null) {
@@ -68,9 +67,9 @@ class ImgDecRes(segment: ImgRes) extends DecRes[Img](segment) {
         val copy = ByteBuffer.allocateDirect(src.limit())
         copy.put(src)
         copy.flip()
-        cachedPixels = copy
+        cachedPixels = Some(copy)
       }
-      product.setPixels(cachedPixels)
+      product.setPixels(cachedPixels.orNull)
     }
   }
 

@@ -177,7 +177,7 @@ class ExportDialog(private val session: ProjectSession) extends VisDialog(("导�
     if (opts.width == 0) {
       App.root.toastManager.show(("此预设为空，请先保存".in(Zh) | "This preset is empty, please save one first".in(En)).str(), 2f)
     } else {
-      fileChooserField.setPath(opts.outputPath)
+      opts.outputPath.foreach(fileChooserField.setPath)
       widthModel.setValue(opts.width)
       heightModel.setValue(opts.height)
       fpsModel.setValue(opts.fps.toFloat)

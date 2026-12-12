@@ -2,13 +2,12 @@ package com.lomekwi.cave.task
 
 import com.badlogic.gdx.utils.Json
 import com.badlogic.gdx.utils.JsonValue
-import scala.compiletime.uninitialized
 
 /**
  * 导出参数数据模型。
  */
 class ExportOptions extends Json.Serializable {
-  var outputPath: String = uninitialized
+  var outputPath: Option[String] = None
   var width: Int = 0
   var height: Int = 0
   var fps: Double = 0
@@ -16,7 +15,7 @@ class ExportOptions extends Json.Serializable {
 
   def this(outputPath: String, width: Int, height: Int, fps: Double, bitrate: Int) = {
     this()
-    this.outputPath = outputPath
+    this.outputPath = Some(outputPath)
     this.width = width
     this.height = height
     this.fps = fps
@@ -41,7 +40,7 @@ class ExportOptions extends Json.Serializable {
   }
 
   override def write(json: Json): Unit = {
-    json.writeValue("outputPath", outputPath)
+    json.writeValue("outputPath", outputPath.getOrElse(""))
     json.writeValue("width", width)
     json.writeValue("height", height)
     json.writeValue("fps", fps)
@@ -49,7 +48,7 @@ class ExportOptions extends Json.Serializable {
   }
 
   override def read(json: Json, jsonData: JsonValue): Unit = {
-    outputPath = jsonData.getString("outputPath", "")
+    outputPath = Option(jsonData.getString("outputPath", "")).filter(_.nonEmpty)
     width = jsonData.getInt("width", 1920)
     height = jsonData.getInt("height", 1080)
     fps = jsonData.getDouble("fps", 30.0)

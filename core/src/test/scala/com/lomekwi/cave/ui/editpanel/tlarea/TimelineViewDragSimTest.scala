@@ -70,8 +70,8 @@ class TimelineViewDragSimTest extends GdxTestBase {
     timeline.add(track, segment, Interval(start, end), origin)
     val current = timeline.findTrackOf(segment).getOrElse(track)
     val actor = segment.getTlSegmentActor
-    actor.tl = tl
-    actor.track = current
+    actor.tl = Some(tl)
+    actor.track = Some(current)
     actor.setPosition(absX(start), trackTopY(current.index))
     actor.setSize(absX(end) - absX(start), view.trackHeight)
     actor
@@ -85,7 +85,7 @@ class TimelineViewDragSimTest extends GdxTestBase {
   private def rebuildFromModel(actor: TlSegmentActor): Unit = {
     val segment = actor.segment
     timeline.findTrackOf(segment).foreach { track =>
-      actor.track = track
+      actor.track = Some(track)
       val r = track.interval(segment)
       actor.setPosition(absX(r.lo), trackTopY(track.index))
       actor.setSize(absX(r.hi) - absX(r.lo), view.trackHeight)
@@ -250,7 +250,7 @@ class TimelineViewDragSimTest extends GdxTestBase {
     tl.selectedSegments.add(b.id)
 
     val tActor = transition.getTlSegmentActor
-    tActor.tl = tl
+    tActor.tl = Some(tl)
     rebuildFromModel(tActor)
 
     val firstX = tActor.getWidth / 2
@@ -307,7 +307,7 @@ class TimelineViewDragSimTest extends GdxTestBase {
     assert(transition.isInstanceOf[Transition])
 
     val tActor = transition.getTlSegmentActor
-    tActor.tl = tl
+    tActor.tl = Some(tl)
     rebuildFromModel(tActor)
     tActor.dragSide = DragSide.BEHIND
     tActor.initDrag(tActor.getWidth - 5f, view.trackHeight / 2)
@@ -346,7 +346,7 @@ class TimelineViewDragSimTest extends GdxTestBase {
     assert(transition.isInstanceOf[Transition])
 
     val tActor = transition.getTlSegmentActor
-    tActor.tl = tl
+    tActor.tl = Some(tl)
     rebuildFromModel(tActor)
 
     tActor.dragSide = DragSide.FRONT
@@ -380,7 +380,7 @@ class TimelineViewDragSimTest extends GdxTestBase {
       case _ => null
     }
     val tActor = transition.getTlSegmentActor
-    tActor.tl = tl
+    tActor.tl = Some(tl)
     rebuildFromModel(tActor)
 
     tActor.dragSide = DragSide.FRONT
@@ -407,7 +407,7 @@ class TimelineViewDragSimTest extends GdxTestBase {
       case _ => null
     }
     val tActor = transition.getTlSegmentActor
-    tActor.tl = tl
+    tActor.tl = Some(tl)
     rebuildFromModel(tActor)
 
     tActor.dragSide = DragSide.BEHIND

@@ -8,10 +8,8 @@ import com.lomekwi.cave.timeline.Segment
 import com.lomekwi.cave.ui.widget.Card
 
 object SourceActor {
-  private def displayName(id: Id): String = {
-    val segment = SegmentLookup.resolve(id)
-    if (segment == null) "" else segment.displayName
-  }
+  private def displayName(id: Id): String =
+    SegmentLookup.resolve(id).map(_.displayName).getOrElse("")
 }
 
 /**
@@ -20,24 +18,25 @@ object SourceActor {
  * 类型 → widget 的映射由 [[CardWidgetsRegistry]] 维护。
  */
 final class SourceActor(private val id: Id) extends Card(SourceActor.displayName(id)) {
-  private def segment: Segment = SegmentLookup.resolve(id)
-
-  private val source: Source[?] = segment.source
+  private def segment: Option[Segment] = SegmentLookup.resolve(id)
 
   align(Align.top | Align.left)
   defaults().left()
-  for (in <- source.inPorts) {
-    val widget = App.cardWidgetsRegistry.createEditor(in, segment, source)
-    // 未注册该端口类型的 widget，不显示
-    if (widget != null) {
-      add(widget).growX().pad(2).row()
+  segment.foreach { segment =>
+    val source: Source[?] = segment.source
+    for (in <- source.inPorts) {
+      val widget = App.cardWidgetsRegistry.createEditor(in, segment, source)
+      // 未注册该端口类型的 widget，不显示
+      if (widget != null) {
+        add(widget).growX().pad(2).row()
+      }
     }
-  }
-  for (out <- source.outPorts) {
-    val row = App.cardWidgetsRegistry.createOutputRow(out)
-    // [[FilterOut]] 与未知类型的输出端口不显示
-    if (row != null) {
-      add(row).pad(2).left().row()
+    for (out <- source.outPorts) {
+      val row = App.cardWidgetsRegistry.createOutputRow(out)
+      // [[FilterOut]] 与未知类型的输出端口不显示
+      if (row != null) {
+        add(row).pad(2).left().row()
+      }
     }
   }
 }

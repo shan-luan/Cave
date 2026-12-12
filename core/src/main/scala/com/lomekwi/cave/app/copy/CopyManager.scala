@@ -3,43 +3,37 @@ package com.lomekwi.cave.app.copy
 import com.google.common.eventbus.Subscribe
 import com.lomekwi.cave.app.selection.SegmentSetSelectedEvent
 
-import scala.compiletime.uninitialized
-
 class CopyManager {
-  var clipboard: Copyable = uninitialized
-  private var latestCopyable: Copyable = uninitialized
+  var clipboard: Option[Copyable] = None
+  private var latestCopyable: Option[Copyable] = None
 
   /** 复制以"当前选中集"为单位。 */
   @Subscribe
   def onSelection(e: SegmentSetSelectedEvent): Unit = {
-    latestCopyable = e.set
+    latestCopyable = Some(e.set)
   }
 
   @Subscribe
   def onCopyEvent(e: CopyEvent): Unit = {
     e.target match {
-      case c: Copyable => clipboard = c.copy()
+      case c: Copyable => clipboard = Some(c.copy())
       case _ =>
     }
   }
 
   def copy(): Unit = {
-    if (latestCopyable != null) {
-      clipboard = latestCopyable.copy()
-    }
+    latestCopyable.foreach(c => clipboard = Some(c.copy()))
   }
 
   def copy(copyable: Copyable): Unit = {
-    clipboard = copyable
+    clipboard = Some(copyable)
   }
 
   def clearClipboard(): Unit = {
-    clipboard = null
+    clipboard = None
   }
 
   def refreshClipboard(): Unit = {
-    if (clipboard != null) {
-      clipboard = clipboard.copy()
-    }
+    clipboard.foreach(c => clipboard = Some(c.copy()))
   }
 }

@@ -22,7 +22,7 @@ class EditPanelFrame private extends VisTable {
   private var previewAndTimelineSplitPane: VisSplitPane = uninitialized
   private var previewAndDetailSplitPane: VisSplitPane = uninitialized
   private var detailPanel: Inspector = uninitialized
-  private var editPanel: EditPanel = uninitialized
+  private var editPanel: Option[EditPanel] = None
 
   {
     val treePanel = new VisTable()
@@ -55,8 +55,8 @@ class EditPanelFrame private extends VisTable {
   }
 
   def `with`(editPanel: EditPanel): EditPanelFrame = {
-    if (!editPanel.equals(this.editPanel)) {
-      this.editPanel = editPanel
+    if (!this.editPanel.contains(editPanel)) {
+      this.editPanel = Some(editPanel)
       mediaPoolAndFileTreeSplitPane.setFirstWidget(new VisScrollPane(editPanel.res.fill()))
       previewAndDetailSplitPane.setFirstWidget(editPanel.previewArea)
       previewAndTimelineSplitPane.setSecondWidget(editPanel.tl)

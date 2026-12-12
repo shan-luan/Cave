@@ -9,7 +9,7 @@ class AudCrossfadeSourceTest extends munit.FunSuite {
 
   private def audProduct(fill: Float): Aud = {
     val f = new Aud(AppAudioOut.SAMPLE_RATE)
-    f.samples = Array.fill(Aud.SIZE)(fill)
+    f.samples = Some(Array.fill(Aud.SIZE)(fill))
     f
   }
 
@@ -19,15 +19,15 @@ class AudCrossfadeSourceTest extends munit.FunSuite {
     val b = audProduct(-0.25f)
 
     val atZero = source.mix(0, a, b, 0f)
-    assertEqualsFloat(atZero.samples(0), 0.5f, 1e-6f)
+    assertEqualsFloat(atZero.samples.get(0), 0.5f, 1e-6f)
 
     val atQuarter = source.mix(0, a, b, 0.25f)
     val quarterExpected = 0.5f * math.cos(0.25f * math.Pi / 2).toFloat - 0.25f * math.sin(0.25f * math.Pi / 2).toFloat
-    assertEqualsFloat(atQuarter.samples(0), quarterExpected, 1e-5f)
-    assertEqualsFloat(atQuarter.samples(Aud.SIZE - 1), quarterExpected, 1e-5f)
+    assertEqualsFloat(atQuarter.samples.get(0), quarterExpected, 1e-5f)
+    assertEqualsFloat(atQuarter.samples.get(Aud.SIZE - 1), quarterExpected, 1e-5f)
 
     val atHalf = source.mix(0, a, b, 0.5f)
-    assertEqualsFloat(atHalf.samples(0), (0.5f - 0.25f) * math.sqrt(2f).toFloat / 2f, 1e-5f)
+    assertEqualsFloat(atHalf.samples.get(0), (0.5f - 0.25f) * math.sqrt(2f).toFloat / 2f, 1e-5f)
   }
 
   test("只有一侧有帧时 mix 直接透传") {
@@ -45,15 +45,15 @@ class AudCrossfadeSourceTest extends munit.FunSuite {
     val b1 = audProduct(-0.25f)
     val first = source.mix(0, a1, b1, 0.25f)
 
-    assert(!((first.samples) eq (a1.samples)))
-    assert(!((first.samples) eq (b1.samples)))
+    assert(!((first.samples.get) eq (a1.samples.get)))
+    assert(!((first.samples.get) eq (b1.samples.get)))
 
     val a2 = audProduct(0.5f)
     val b2 = audProduct(-0.25f)
     val second = source.mix(0, a2, b2, 0.75f)
 
     assert((first) eq (second))
-    assert((first.samples) eq (second.samples))
+    assert((first.samples.get) eq (second.samples.get))
   }
 
   test("音频源接入交叉淡化转场") {

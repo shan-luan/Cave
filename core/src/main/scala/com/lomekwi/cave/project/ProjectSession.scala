@@ -176,8 +176,8 @@ final class ProjectSession(initial: Project) {
     if (active) {
       for (track <- project.timeline.getTracks) {
         val w = worker(track.index)
-        if (w.future == null || w.future.isDone) {
-          w.future = App.workerExecutor.submit(w)
+        if (w.future.isEmpty || w.future.get.isDone) {
+          w.future = Some(App.workerExecutor.submit(w))
         }
       }
     }
@@ -186,10 +186,9 @@ final class ProjectSession(initial: Project) {
   private def stopTrackLoops(): Unit = {
     for (track <- project.timeline.getTracks) {
       val w = worker(track.index)
-      val future = w.future
-      if (future != null) {
+      w.future.foreach { future =>
         future.cancel(true)
-        w.future = null
+        w.future = None
       }
     }
   }

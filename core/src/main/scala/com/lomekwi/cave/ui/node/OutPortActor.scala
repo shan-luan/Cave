@@ -16,8 +16,7 @@ class OutPortActor(port0: Node.OutPort[?]) extends Actor with PortActor {
   override def draw(batch: Batch, parentAlpha: Float): Unit = {
     super.draw(batch, parentAlpha)
     val drawer = App.root.shapeDrawer
-    val view = editorView
-    if (view != null) {
+    editorView.foreach { view =>
       for (in <- view.next(port); peer <- findPortActor(in) if !peer.detached) {
         drawLink(drawer, peer)
       }

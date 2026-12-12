@@ -13,10 +13,9 @@ import org.bytedeco.ffmpeg.global.avutil
 import org.bytedeco.javacv.Frame
 
 import java.nio.ByteBuffer
-import scala.compiletime.uninitialized
 
 class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
-  private var bufferedPixels: ByteBuffer = uninitialized
+  private var bufferedPixels: Option[ByteBuffer] = None
   private var unpackRowLength: Int = 0
 
   protected def setPixelFormat(pixelFormat: Int): Unit = {
@@ -91,7 +90,7 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
 
     if (diff < 0.micros || diff > lengthPerFrame * 2) {
       seek(validTime)
-      bufferedPixels = null
+      bufferedPixels = None
     }
     Gdx.app.debug(("视频解码".in(Zh) | "Video Decode".in(En)).str(), hashCode().toString + ("同步到".in(Zh) | "Synchronized to ".in(En)).str() + (validTime / 1.seconds).toString + ("秒".in(Zh) | "s".in(En)).str())
   }
@@ -110,7 +109,7 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
     if (isTimeLegal(time)) {
       val nextFrameTime = getTimestamp + lengthPerFrame
 
-      if (!((time < nextFrameTime) && bufferedPixels != null)) {
+      if (!((time < nextFrameTime) && bufferedPixels.isDefined)) {
         var output: Frame = null
         var retryCount = 0
         val maxRetries = 10
@@ -119,14 +118,14 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
           retryCount += 1
         }
         if (output != null) {
-          bufferedPixels = output.image(0).asInstanceOf[ByteBuffer]
+          bufferedPixels = Some(output.image(0).asInstanceOf[ByteBuffer])
           if (output.imageStride > 0 && output.imageChannels > 0) {
             unpackRowLength = output.imageStride / output.imageChannels
           }
         }
       }
 
-      product.setPixels(bufferedPixels)
+      product.setPixels(bufferedPixels.orNull)
       product.unpackRowLength = unpackRowLength
     }
   }

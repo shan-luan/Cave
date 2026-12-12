@@ -6,11 +6,10 @@ import com.lomekwi.cave.project.{ProjectBackgroundedEvent, ProjectSession, Proje
 
 import java.util
 import java.util.concurrent.{Future, LinkedBlockingQueue, TimeUnit}
-import scala.compiletime.uninitialized
 
 class AudSink(private val session: ProjectSession) {
   @volatile private var afm: AudSink.AudMixer = new AudSink.AudMixer(session)
-  private var currentFuture: Future[?] = uninitialized
+  private var currentFuture: Option[Future[?]] = None
 
   @Subscribe
   def sink(product: Aud): Unit = {
@@ -22,7 +21,7 @@ class AudSink(private val session: ProjectSession) {
   def onProjectFronted(event: ProjectFrontedEvent.type): Unit = {
     stopMixer()
     afm = new AudSink.AudMixer(session)
-    currentFuture = App.workerExecutor.submit(afm)
+    currentFuture = Some(App.workerExecutor.submit(afm))
   }
 
   @Subscribe
@@ -32,14 +31,14 @@ class AudSink(private val session: ProjectSession) {
 
   private def stopMixer(): Unit = {
     val f = currentFuture
-    currentFuture = null
-    if (f != null) {
+    currentFuture = None
+    f.foreach { future =>
       afm.stop()
       try {
-        f.get(200, TimeUnit.MILLISECONDS)
+        future.get(200, TimeUnit.MILLISECONDS)
       } catch {
         case _: Exception =>
-          f.cancel(true)
+          future.cancel(true)
       }
     }
   }
@@ -69,7 +68,7 @@ object AudSink {
           var continueLoop = true
           while (continueLoop) {
             var j = 0
-            for (sample <- f.samples) {
+            for (sample <- f.samples.get) {
               output(j) += sample
               j += 1
             }

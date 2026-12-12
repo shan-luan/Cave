@@ -7,12 +7,11 @@ import com.badlogic.gdx.utils.IntMap
 import com.lomekwi.cave.resource.Resource
 
 import java.io.Serializable
-import scala.compiletime.uninitialized
 
 
 @SerialVersionUID(1L)
 class FontRes(val path: String) extends Resource with Serializable {
-  @transient private var generator: FreeTypeFontGenerator = uninitialized
+  @transient private var generator: Option[FreeTypeFontGenerator] = None
   @transient private lazy val fontCache: IntMap[BitmapFont] = new IntMap[BitmapFont]()
 
   def getFont(size: Int): BitmapFont = {
@@ -27,14 +26,15 @@ class FontRes(val path: String) extends Resource with Serializable {
   }
 
   private def requireGenerator(): FreeTypeFontGenerator = {
-    if (generator == null) {
+    generator.getOrElse {
       var handle = Gdx.files.internal(path)
       if (!handle.exists()) {
         handle = Gdx.files.absolute(path)
       }
-      generator = new FreeTypeFontGenerator(handle)
+      val g = new FreeTypeFontGenerator(handle)
+      generator = Some(g)
+      g
     }
-    generator
   }
 
   override def close(): Unit = {
@@ -43,9 +43,7 @@ class FontRes(val path: String) extends Resource with Serializable {
       fontIt.next().dispose()
     }
     fontCache.clear()
-    if (generator != null) {
-      generator.dispose()
-      generator = null
-    }
+    generator.foreach(_.dispose())
+    generator = None
   }
 }

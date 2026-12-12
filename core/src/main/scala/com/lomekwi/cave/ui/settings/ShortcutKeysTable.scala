@@ -17,17 +17,16 @@ import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.shortcut.ShortcutAction
 
 import scala.collection.mutable
-import scala.compiletime.uninitialized
 
 class ShortcutKeysTable extends EntryTable {
 
   private final val listTable: VisTable = new VisTable()
-  private var recordingAction: ShortcutAction = uninitialized
-  private var recordingButton: VisTextButton = uninitialized
+  private var recordingAction: Option[ShortcutAction] = None
+  private var recordingButton: Option[VisTextButton] = None
 
   private final val recordingProcessor: InputProcessor = new InputProcessor {
     override def keyDown(keycode: Int): Boolean = {
-      if (recordingAction == null) {
+      if (recordingAction.isEmpty) {
         false
       } else if (keycode == Input.Keys.ESCAPE) {
         finishRecording(false)
@@ -44,7 +43,7 @@ class ShortcutKeysTable extends EntryTable {
           keys += Input.Keys.ALT_LEFT
         keys += keycode
 
-        App.shortcutManager.register(recordingAction, keys.toSeq*)
+        App.shortcutManager.register(recordingAction.get, keys.toSeq*)
         App.shortcutManager.persist()
         finishRecording(true)
         true
@@ -94,7 +93,7 @@ class ShortcutKeysTable extends EntryTable {
       resetBtn.setDisabled(!ShortcutKeysTable.hasCustomKeys(action))
       resetBtn.addListener(new ChangeListener {
         override def changed(event: ChangeListener.ChangeEvent, actor: Actor): Unit = {
-          if (recordingAction != null) stopRecording()
+          if (recordingAction.isDefined) stopRecording()
           App.shortcutManager.resetToDefault(action)
           App.shortcutManager.persist()
           rebuild()
@@ -112,12 +111,12 @@ class ShortcutKeysTable extends EntryTable {
   }
 
   private def startRecording(action: ShortcutAction, btn: VisTextButton): Unit = {
-    if (recordingAction != null) {
-      recordingButton.setText(keyDisplay(recordingAction))
+    recordingAction.foreach { oldAction =>
+      recordingButton.foreach(_.setText(keyDisplay(oldAction)))
       stopRecording()
     }
-    recordingAction = action
-    recordingButton = btn
+    recordingAction = Some(action)
+    recordingButton = Some(btn)
     btn.setText(("按下新快捷键...".in(Zh) | "Press the new shortcut...".in(En)).str())
     Gdx.input.getInputProcessor match {
       case m: InputMultiplexer => m.addProcessor(0, recordingProcessor)
@@ -126,8 +125,8 @@ class ShortcutKeysTable extends EntryTable {
   }
 
   private def stopRecording(): Unit = {
-    recordingAction = null
-    recordingButton = null
+    recordingAction = None
+    recordingButton = None
     Gdx.input.getInputProcessor match {
       case m: InputMultiplexer => m.removeProcessor(recordingProcessor)
       case _ =>

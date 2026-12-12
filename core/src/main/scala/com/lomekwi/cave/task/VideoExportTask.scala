@@ -125,8 +125,8 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
           if (segment != null) {
             val product = tracks(i).frameAt(segment, audioT)
             product match {
-              case af: Aud if af.samples != null =>
-                val samples = af.samples
+              case af: Aud if af.samples.isDefined =>
+                val samples = af.samples.get
                 val len = Math.min(samples.length, mixBuf.length)
                 var si = 0
                 while (si < len) {

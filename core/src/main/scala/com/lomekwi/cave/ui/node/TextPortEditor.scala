@@ -45,52 +45,45 @@ final class TextPortEditor(port0: Node.InPort[?], segment: Segment) extends VisT
 
   override def control: Actor = textArea
 
-  private def currentSegment: Segment = {
+  private def currentSegment: Option[Segment] = {
     if (segment == null) {
-      null
+      None
     } else {
-      val c = App.root.getFrontendSession
-      if (c == null) segment else c.timeline.segment(segment.id).orNull
+      App.root.getFrontendSession.fold(Some(segment))(_.timeline.segment(segment.id))
     }
   }
 
-  private def editorView: NodeEditorView = {
+  private def editorView: Option[NodeEditorView] = {
     var current: Actor = getParent
     while (current != null) {
       current match {
-        case view: NodeEditorView => return view
+        case view: NodeEditorView => return Some(view)
         case _ => current = current.getParent
       }
     }
-    null
+    None
   }
 
-  private def currentDefault: String = {
-    val current = currentSegment
-    if (current != null) {
-      current.defaultOf(port).asInstanceOf[Text].text
-    } else {
-      val view = editorView
-      if (view == null) port.defaultData.asInstanceOf[Text].text else view.defaultOf(port).asInstanceOf[Text].text
+  private def currentDefault: String = currentSegment match {
+    case Some(current) => current.defaultOf(port).asInstanceOf[Text].text
+    case None => editorView match {
+      case Some(view) => view.defaultOf(port).asInstanceOf[Text].text
+      case None => port.defaultData.asInstanceOf[Text].text
     }
   }
 
   private def setDefault(v: String): Unit = {
     val current = currentSegment
     val c = App.root.getFrontendSession
-    if (current != null) {
-      if (c != null) {
-        c.updateSegment(current.id)(_.setFilterDefault(port, Text(v)))
-        c.bus.post(RefreshRequestEvent)
-      }
-    } else {
-      val view = editorView
-      if (view != null) {
-        view.setDefault(port, Text(v))
-      }
-      if (c != null) {
-        c.bus.post(RefreshRequestEvent)
-      }
+    current match {
+      case Some(seg) =>
+        c.foreach { s =>
+          s.updateSegment(seg.id)(_.setFilterDefault(port, Text(v)))
+          s.bus.post(RefreshRequestEvent)
+        }
+      case None =>
+        editorView.foreach(_.setDefault(port, Text(v)))
+        c.foreach(_.bus.post(RefreshRequestEvent))
     }
   }
 }

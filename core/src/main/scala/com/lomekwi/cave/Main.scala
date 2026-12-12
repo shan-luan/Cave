@@ -20,11 +20,9 @@ package com.lomekwi.cave
 
 import com.badlogic.gdx.{Application, ApplicationAdapter, Gdx}
 import com.lomekwi.cave.app.{App, AppAudioOut}
-import com.lomekwi.cave.project.ProjectSession
 import com.lomekwi.cave.ui.Root
 import games.spooky.gdx.nativefilechooser.NativeFileChooser
 
-//TODO:把model不可变化，然后把项目序列化格式改成TOML
 /** 各平台共用的 [[com.badlogic.gdx.ApplicationListener]] 实现。 */
 class Main(fileChooser: NativeFileChooser) extends ApplicationAdapter {
   private lazy val ui: Root = new Root()
@@ -40,10 +38,7 @@ class Main(fileChooser: NativeFileChooser) extends ApplicationAdapter {
   }
 
   override def render(): Unit = {
-    val p: ProjectSession = ui.getFrontendSession
-    if (p != null) {
-      p.update()
-    }
+    ui.getFrontendSession.foreach(_.update())
     if (!backgrounded) {
       ui.render()
     }

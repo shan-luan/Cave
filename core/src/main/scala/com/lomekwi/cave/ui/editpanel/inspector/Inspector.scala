@@ -72,8 +72,7 @@ class Inspector extends VisTable {
     sortByPlacement(ids)
     var first = true
     for (id <- ids) {
-      val segment = resolve(id)
-      if (segment != null) {
+      resolve(id).foreach { segment =>
         if (!first) {
           content.row()
         }
@@ -84,8 +83,7 @@ class Inspector extends VisTable {
   }
 
   private def showInfo(id: Id): Unit = {
-    val segment = resolve(id)
-    if (segment != null) {
+    resolve(id).foreach { segment =>
       currentSegment = Some(id)
       currentSet = null
       content.clear()
@@ -95,15 +93,15 @@ class Inspector extends VisTable {
     }
   }
 
-  private def resolve(id: Id): Segment = {
-    val context = App.root.getFrontendSession
-    if (context == null) null else context.timeline.segment(id).orNull
-  }
+  private def resolve(id: Id): Option[Segment] =
+    App.root.getFrontendSession.flatMap(_.timeline.segment(id))
 
   /** 按所在轨道、再按时间轴起点排序，让列表顺序与时间线一致。 */
   private def sortByPlacement(ids: mutable.ArrayBuffer[Id]): Unit = {
-    val context = App.root.getFrontendSession
-    if (context == null) return
+    val context = App.root.getFrontendSession match {
+      case Some(c) => c
+      case None => return
+    }
     val timeline = context.timeline
     ids.sortInPlaceWith((a: Id, b: Id) => {
       val ta = timeline.findTrackOf(a)
@@ -132,13 +130,13 @@ class Inspector extends VisTable {
     val filterMenu = new PopupMenu()
     val compatibleCount = App.nodeRegistry.getCompatibleCount(segment)
     val c = App.root.getFrontendSession
-    if (c != null) {
+    c.foreach { session =>
       for (fi <- 0 until compatibleCount) {
         val idx = fi
         App.nodeRegistry.compatibleNameOf(segment, idx).foreach { name =>
           filterMenu.addItem(new MenuItem(name, (event: ChangeListener.ChangeEvent, actor: com.badlogic.gdx.scenes.scene2d.Actor) => {
-            App.nodeRegistry.createCompatible(segment, idx)(using c.idSource).foreach { (created: Node) =>
-              c.updateSegment(segment.id)(_.addFilter(created.asInstanceOf[Filter[?]])(using c.idSource))
+            App.nodeRegistry.createCompatible(segment, idx)(using session.idSource).foreach { (created: Node) =>
+              session.updateSegment(segment.id)(_.addFilter(created.asInstanceOf[Filter[?]])(using session.idSource))
               rebuildContent()
             }
           }))
