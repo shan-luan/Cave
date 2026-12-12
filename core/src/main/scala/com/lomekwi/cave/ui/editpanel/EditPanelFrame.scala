@@ -26,7 +26,7 @@ class EditPanelFrame private extends VisTable {
 
   {
     val treePanel = new VisTable()
-    treePanel.add(FileTree.getINSTANCE).grow().row()
+    treePanel.add(FileTree).grow().row()
     val addDirBtn = new VisTextButton("+")
     addDirBtn.addListener(new ChangeListener {
       override def changed(event: ChangeListener.ChangeEvent, actor: Actor): Unit = {
@@ -34,7 +34,7 @@ class EditPanelFrame private extends VisTable {
         chooser.setSelectionMode(FileChooser.SelectionMode.DIRECTORIES)
         chooser.setListener(new SingleFileChooserListener {
           override protected def selected(file: FileHandle): Unit = {
-            FileTree.getINSTANCE.addRootDirectory(file.file())
+            FileTree.addRootDirectory(file.file())
           }
         })
         App.root.dialogLayer.addActor(chooser)
