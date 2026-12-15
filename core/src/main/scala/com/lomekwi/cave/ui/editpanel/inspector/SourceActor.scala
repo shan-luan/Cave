@@ -24,14 +24,14 @@ final class SourceActor(private val id: Id) extends Card(SourceActor.displayName
   defaults().left()
   segment.foreach { segment =>
     val source: Source[?] = segment.source
-    for (in <- source.inPorts) {
+    for (in <- source.inPorts if !in.hidden) {
       val widget = App.cardWidgetsRegistry.createEditor(in, segment, source)
       // 未注册该端口类型的 widget，不显示
       if (widget != null) {
         add(widget).growX().pad(2).row()
       }
     }
-    for (out <- source.outPorts) {
+    for (out <- source.outPorts if !out.hidden) {
       val row = App.cardWidgetsRegistry.createOutputRow(out)
       // [[FilterOut]] 与未知类型的输出端口不显示
       if (row != null) {

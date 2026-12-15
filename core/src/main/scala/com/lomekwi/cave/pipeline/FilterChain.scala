@@ -58,13 +58,15 @@ final case class FilterChain(source: Source[?], entries: Vector[(Id, Filter[?])]
     if (position < 0) this else copy(entries = entries.updated(position, (id, filter)))
   }
 
-  def defaultOf(port: Node.InPort[?]): Any = {
-    val slot = index.ports.getOrElse(port, null)
-    if (slot == null) {
-      port.defaultData
-    } else {
-      defaults.getOrElse((slot.ownerId, slot.index), port.defaultData)
-    }
+  def defaultOf(port: Node.InPort[?]): Any = port match {
+    case t: Source.TimeIn => t.timeData
+    case _ =>
+      val slot = index.ports.getOrElse(port, null)
+      if (slot == null) {
+        port.defaultData
+      } else {
+        defaults.getOrElse((slot.ownerId, slot.index), port.defaultData)
+      }
   }
 
   def setDefault(port: Node.InPort[?], value: Any): FilterChain = {

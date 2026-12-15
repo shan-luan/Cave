@@ -17,10 +17,6 @@ class NumSource extends Source[Num] {
     product
   }
 
-  override def getLengthPerExportFrame: Duration = {
-    1.seconds
-  }
-
   override def getDuration: Duration = {
     Duration.Inf
   }

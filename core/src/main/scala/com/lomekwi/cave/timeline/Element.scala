@@ -56,8 +56,8 @@ sealed trait Segment extends Element {
    * 获取指定时间的产品。
    */
   final def get(time: Duration, track: Track): Product = source.synchronized {
-    val generated = source.generate(time, track, this)
-    if (chain.isEmpty) generated else chain.lastFilter.filterOut.getData(chain).asInstanceOf[Product]
+    source.bind(time, track, this)
+    if (chain.isEmpty) source.headOut.getData(chain).asInstanceOf[Product] else chain.lastFilter.filterOut.getData(chain).asInstanceOf[Product]
   }
 
   /**
@@ -66,10 +66,6 @@ sealed trait Segment extends Element {
    */
   def sync(time: Duration, track: Track): Unit = source.synchronized {
     source.sync(time, track, this)
-  }
-
-  def prefetch(): Unit = {
-    source.prefetch()
   }
 
   /** 挂载滤镜。滤镜处理的帧类型必须接受本片段源的产出类型，否则抛 [[IllegalArgumentException]]。 */
@@ -81,10 +77,6 @@ sealed trait Segment extends Element {
 
   def getType: Class[? <: Product] = {
     source.getType
-  }
-
-  def getLengthPerExportFrame: Duration = {
-    source.getLengthPerExportFrame
   }
 
   /** 片段的总时长（微秒） */
@@ -119,6 +111,7 @@ sealed trait Content extends Segment {
 
   def copy(): Content
 
+  //TODO
   /** 本片段能否与给定内容片段构造转场。 */
   @deprecated("能否创建转场应该改为由产生的数据类型决定")
   def canCreateTransitionWith(other: Content): Boolean = {

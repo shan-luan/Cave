@@ -30,8 +30,6 @@ class AudTransitionTrackTest extends GdxTestBase {
       product
     }
 
-    override def getLengthPerExportFrame: Duration = 1.micros
-
     override def getDuration: Duration = 1000.micros
 
     override def getDefaultDuration: Option[Duration] = Some(1000.micros)

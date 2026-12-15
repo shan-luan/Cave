@@ -66,7 +66,7 @@ final class FilterActor(private val id: Id, private val filter: Filter[?]) exten
   segment.foreach { segment =>
     for (in <- filter.inPorts) {
       // 链端口由 [[filter]] 自身持有，其约束取决于链路而非参数类型，不作为卡片参数编辑
-      if (in != filter.filterIn) {
+      if (in != filter.filterIn && !in.hidden) {
         val widget = App.cardWidgetsRegistry.createEditor(in, segment, filter)
         // 未注册该端口类型的 widget，不显示
         if (widget != null) {

@@ -166,10 +166,6 @@ object FilterChainTest {
       new Fpable(base)
     }
 
-    override def getLengthPerExportFrame: Duration = {
-      1.micros
-    }
-
     override def getDuration: Duration = {
       Duration.Inf
     }

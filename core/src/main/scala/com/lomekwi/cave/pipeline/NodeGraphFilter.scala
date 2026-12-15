@@ -25,8 +25,8 @@ class NodeGraphFilter private (
       NodeGraph.empty.add(innerSink).add(innerIn).link(innerSink.in, innerIn.out)
     } else {
       val oldId = existingGraph.idOf(oldInnerIn)
-      //FIXME：找不到旧入口时会原样返回图，但 innerIn 已指向新 filterIn，求值会用错上游；应断言或兜底。
-      if (oldId == Id.noId()) existingGraph else existingGraph.updateNode(oldId)(_ => innerIn)
+      require(oldId != Id.noId())
+      existingGraph.updateNode(oldId)(_ => innerIn)
     }
   }
 

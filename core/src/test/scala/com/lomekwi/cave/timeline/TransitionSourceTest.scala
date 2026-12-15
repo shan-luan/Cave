@@ -35,8 +35,6 @@ class TransitionSourceTest extends GdxTestBase {
       if (nullAt(time)) null else new Timed(time)
     }
 
-    override def getLengthPerExportFrame: Duration = 1.micros
-
     override def getDuration: Duration = duration.micros
 
     override def getDefaultDuration: Option[Duration] = Some(duration.micros)

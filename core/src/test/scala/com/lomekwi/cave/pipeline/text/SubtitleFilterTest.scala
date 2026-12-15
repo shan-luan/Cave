@@ -83,10 +83,6 @@ object SubtitleFilterTest {
       product
     }
 
-    override def getLengthPerExportFrame: Duration = {
-      1.micros
-    }
-
     override def getDuration: Duration = {
       Duration.Inf
     }

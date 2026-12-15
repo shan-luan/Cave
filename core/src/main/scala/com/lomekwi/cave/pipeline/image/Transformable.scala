@@ -1,8 +1,7 @@
 package com.lomekwi.cave.pipeline.image
 
 trait Transformable extends Renderable {
-  def transform: Transform
-  def transform_=(transform: Transform): Unit
+  var transform: Transform
   def baseWidth: Float
   def baseHeight: Float
 }

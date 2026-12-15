@@ -27,7 +27,7 @@ class SubtitleSource(text: String) extends Source[Subtitle] {
   @volatile @transient private var initialized: Boolean = false
   private var lastTrackIndex: Int = -1
 
-  override val otherInPorts: Vector[Node.InPort[?]] = Vector(textIn, fontSizeIn)
+  override val otherInPorts: Vector[Node.InPort[?]] = Vector(timeIn, textIn, fontSizeIn)
 
   fontRes = new FontRes("font/noto.otf")
 
@@ -107,10 +107,6 @@ class SubtitleSource(text: String) extends Source[Subtitle] {
     product = if (product == null) new Subtitle(text, f) else product.withText(text).withFont(f)
     product.transform = new Transform(0, 0, 0)
     product
-  }
-
-  override def getLengthPerExportFrame: Duration = {
-    1.seconds
   }
 
   override def getDuration: Duration = {

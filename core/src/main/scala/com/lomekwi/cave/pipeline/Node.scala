@@ -19,6 +19,8 @@ abstract class Node extends Serializable {
 object Node {
   sealed trait Port extends Serializable {
     def name: String = toString
+
+    def hidden: Boolean = false
   }
 
   @SerialVersionUID(1L)
@@ -33,7 +35,6 @@ object Node {
     }
 
     def getData(context: FilterChain | NodeGraph): T = context match {
-      case null => defaultData
       case _ =>
         prev(context) match {
           case Some(up) =>

@@ -65,13 +65,6 @@ abstract class TransitionSource[I <: Product, O <: Product](val from: Source[? <
     toSeg.sync(abs - track.getOrigin(toSeg), track)
   }
 
-  override def prefetch(): Unit = {
-    from.prefetch()
-    to.prefetch()
-  }
-
-  override def getLengthPerExportFrame: Duration = 1.micros
-
   override def getDuration: Duration = Duration.Inf
 
   override def getDefaultDuration: Option[Duration] = None

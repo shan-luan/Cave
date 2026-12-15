@@ -14,8 +14,9 @@ import java.nio.ByteBuffer
 import scala.compiletime.uninitialized
 
 class Img extends Product with Transformable with Renderable {
-  override var transform: Transform = uninitialized
+  var transform: Transform = uninitialized
   private var pixels: ByteBuffer = uninitialized
+  @deprecated
   @volatile private var pixelsDirty: Boolean = false
   var texture: Texture = uninitialized
   var unpackRowLength: Int = 0

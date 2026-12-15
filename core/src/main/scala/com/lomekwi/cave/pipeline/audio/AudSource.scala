@@ -34,10 +34,6 @@ class AudSource(val audRes: AudRes) extends Source[Aud] {
     }
   }
 
-  override def getLengthPerExportFrame: Duration = {
-    audRes.frameLength
-  }
-
   override def getDuration: Duration = {
     audRes.duration
   }

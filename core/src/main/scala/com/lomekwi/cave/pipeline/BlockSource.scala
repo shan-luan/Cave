@@ -14,8 +14,6 @@ class BlockSource extends Source[Product] {
     null
   }
 
-  override def getLengthPerExportFrame: Duration = 0.micros
-
   override def getDuration: Duration = Duration.Inf
 
   override def getDefaultDuration: Option[Duration] = None

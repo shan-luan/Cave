@@ -68,10 +68,6 @@ class ImgSource(val imgRes: ImgRes) extends Source[Img] {
     product
   }
 
-  override def getLengthPerExportFrame: Duration = {
-    imgRes.frameLength
-  }
-
   override def getDuration: Duration = {
     Duration.Inf
   }

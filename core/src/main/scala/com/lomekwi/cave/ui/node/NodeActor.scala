@@ -27,14 +27,14 @@ class NodeActor(node0: Node) extends Card(node0.name) {
   add(inTable).top().left()
   add(outTable).top().right().growX()
 
-  for (in <- node.inPorts) {
+  for (in <- node.inPorts if !in.hidden) {
     val editor: Actor = App.cardWidgetsRegistry.createEditor(in, null, node)
     val portActor = new InPortActor(in, editor.asInstanceOf[PortEditor & Actor])
     portActors.put(in, portActor)
     inTable.add(portActor).growX().row()
   }
 
-  for (out <- node.outPorts) {
+  for (out <- node.outPorts if !out.hidden) {
     val portActor = new OutPortActor(out)
     portActors.put(out, portActor)
     outTable.add(portActor).row()

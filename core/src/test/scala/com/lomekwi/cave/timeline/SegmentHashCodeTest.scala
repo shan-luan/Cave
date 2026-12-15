@@ -40,8 +40,6 @@ class SegmentHashCodeTest extends GdxTestBase {
   private class InfSource extends Source[TestCont.Test] {
     override protected def produce(time: Duration, track: Track, segment: Segment): TestCont.Test = new TestCont.Test()
 
-    override def getLengthPerExportFrame: Duration = 1.micros
-
     override def getDuration: Duration = Duration.Inf
 
     override def getDefaultDuration: Option[Duration] = None

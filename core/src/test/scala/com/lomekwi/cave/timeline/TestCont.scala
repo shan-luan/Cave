@@ -20,10 +20,6 @@ object TestCont {
       new Test()
     }
 
-    override def getLengthPerExportFrame: Duration = {
-      1.micros
-    }
-
     override def getDuration: Duration = {
       duration.micros
     }

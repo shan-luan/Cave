@@ -45,6 +45,7 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
     }
     lastTrackIndex = track.index
     val cd = new CountDownLatch(1)
+
     if (!initialized) {
       Gdx.app.postRunnable(() => {
         product = new Img()
@@ -61,6 +62,7 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
           return null
       }
     }
+
     try {
       vdoRes.get(java.lang.Long.valueOf(segment.id.value), time, product)
     } catch {
@@ -68,11 +70,8 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
         throw new RuntimeException(e)
     }
     product.transform = new Transform(0, 0, 0)
+    product.opacity=1f
     product
-  }
-
-  override def getLengthPerExportFrame: Duration = {
-    vdoRes.frameLength
   }
 
   override def getDuration: Duration = {

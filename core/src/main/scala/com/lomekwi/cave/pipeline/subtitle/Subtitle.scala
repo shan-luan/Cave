@@ -13,7 +13,7 @@ import scala.jdk.CollectionConverters.*
 
 class Subtitle(text: String, private final val font: BitmapFont) extends Text(text) with Transformable {
   private final val layout: GlyphLayout = new GlyphLayout()
-  override var transform: Transform = uninitialized
+  var transform: Transform = uninitialized
   private final val tmpMatrix: Matrix4 = new Matrix4()
   private var laidOut: Boolean = false
   private var glyphsMissing: Boolean = false
