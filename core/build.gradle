@@ -9,6 +9,7 @@ dependencies {
   api "com.google.guava:guava:33.5.0-android"
 
   api "space.earlygrey:shapedrawer:$shapedrawerVersion"
+  api "com.github.Lzt841:gdx-code-editor:v1.5.3"
 
   implementation "games.spooky.gdx:gdx-nativefilechooser:$gdxNativefilechooserVersion"
 
