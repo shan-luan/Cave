@@ -50,7 +50,7 @@ class Playhead(@transient private val projEventBus: EventBus) {
   }
 
   /**
-   * 轨道线程在 SEEKING 下完成一轮 sync 后调用。
+   * 轨道在 SEEKING 下报到后调用。
    */
   def reportSeekDone(version: Long, index: Int, trackCount: Int): Unit = synchronized {
     if (version >= seekSessionVersion) {

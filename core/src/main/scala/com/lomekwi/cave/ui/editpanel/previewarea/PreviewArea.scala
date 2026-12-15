@@ -9,11 +9,12 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.google.common.eventbus.Subscribe
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.selection.SegmentSetSelectedEvent
-import com.lomekwi.cave.project.Id
-import com.lomekwi.cave.pipeline.GapEvent
+import com.lomekwi.cave.project.{Id, ProducedAt, ProjectSession}
+import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.pipeline.image.Renderable
-import com.lomekwi.cave.project.ProjectSession
+import com.lomekwi.cave.playback.{PlayState, RefreshRequestEvent}
 import com.lomekwi.cave.task.{ExportOptionsSet, ExportPresetsChangedEvent}
+import com.lomekwi.cave.timeline.{Segment, TimeAt, Track}
 import com.lomekwi.cave.ui.{Colors, Focusable}
 import com.lomekwi.cave.ui.widget.PanZoomCanvas
 import com.lomekwi.cave.util.niceInterval
@@ -26,6 +27,9 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   private final val panZoom: PanZoomCanvas = new PanZoomCanvas(0.07f, 30f, 1000f)
   private final val canvas: Group = panZoom.canvas
   private final val products: mutable.ArrayBuffer[Renderable] = mutable.ArrayBuffer.empty[Renderable]
+  @volatile private var pulling: Boolean = false
+  @volatile private var refreshRequested: Boolean = true
+  @volatile private var disposed: Boolean = false
   private var refViewportArea: Float = -1f
   private var lastWidth: Float = 0
   private var exportOpts: Option[ExportOptionsSet] = None
@@ -66,18 +70,58 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   }
 
   @Subscribe
-  def sink(product: Renderable): Unit = {
-    val idx: Int = session.producedAt.get(product).trackIndex
-    session.worker(idx).sinkPhaser.register()
-    Gdx.app.postRunnable(() => {
-      setProduct(product)
-      canvas.addActor(product.actor)
-      session.worker(idx).sinkPhaser.arriveAndDeregister()
+  def onRefreshRequested(event: RefreshRequestEvent.type): Unit = {
+    refreshRequested = true
+  }
+
+  private def requestPull(): Unit = {
+    if (disposed || !session.active || pulling) return
+    val playhead = session.playhead
+    val playing = playhead.state == PlayState.Playing
+    if (!playing && !refreshRequested) return
+    refreshRequested = false
+    pulling = true
+    App.workerExecutor.execute(() => {
+      try {
+        val frame = frameAt(playhead.getTime)
+        if (!disposed) {
+          Gdx.app.postRunnable(() => if (!disposed) applyFrame(frame))
+        }
+      } catch {
+        case e: Exception =>
+          Gdx.app.error("PreviewArea", "Failed to pull the preview frame", e)
+      } finally {
+        pulling = false
+      }
     })
   }
 
-  private def setProduct(product: Renderable): Unit = {
-    val idx: Int = session.producedAt.get(product).trackIndex
+  private def frameAt(time: TimeAt): Vector[(Track, Product, Option[Id])] = {
+    session.timeline.getTracks.iterator.map { track =>
+      track.get(time) match {
+        case s: Segment if classOf[Renderable].isAssignableFrom(s.getType) =>
+          val current = track.segment(s.id)
+          (track, track.frameAt(current, time), Option(s.id))
+        case _ =>
+          (track, null, Option.empty[Id])
+      }
+    }.toVector
+  }
+
+  private def applyFrame(frame: Vector[(Track, Product, Option[Id])]): Unit = {
+    for ((track, product, segmentId) <- frame) {
+      if (product == null) {
+        clearProducts(track.index)
+      } else {
+        val renderable = product.asInstanceOf[Renderable]
+        session.producedAt.put(renderable, ProducedAt(track.index, segmentId.get))
+        setProduct(renderable, track.index)
+        canvas.addActor(renderable.actor)
+      }
+    }
+  }
+
+  private def setProduct(product: Renderable, idx: Int): Unit = {
     while (idx >= products.size) {
       products.append(null)
     }
@@ -91,19 +135,12 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
 
   //TODO:减少对象分配开销
   private def clearProducts(idx: Int): Unit = {
-    Gdx.app.postRunnable(() => {
-      val inBounds = idx >= 0 && idx < products.size
-      val product = if (inBounds) products(idx) else null
-      if (product != null && product.actor != null) {
-        products(idx) = null
-        canvas.removeActor(product.actor)
-      }
-    })
-  }
-
-  @Subscribe
-  def clear(event: GapEvent): Unit = {
-    clearProducts(event.trackIndex)
+    val inBounds = idx >= 0 && idx < products.size
+    val product = if (inBounds) products(idx) else null
+    if (product != null && product.actor != null) {
+      products(idx) = null
+      canvas.removeActor(product.actor)
+    }
   }
 
   @Subscribe
@@ -124,6 +161,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
 
   override def act(delta: Float): Unit = {
     super.act(delta)
+    requestPull()
     canvas.setZIndex(0)
     var i = 0
     for (product <- products) {
@@ -246,6 +284,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   }
 
   def dispose(): Unit = {
+    disposed = true
     session.bus.unregister(this)
     App.appEventBus.unregister(this)
   }

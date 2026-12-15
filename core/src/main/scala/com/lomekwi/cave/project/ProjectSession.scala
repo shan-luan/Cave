@@ -5,7 +5,7 @@ import com.google.common.eventbus.{EventBus, Subscribe}
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.pipeline.{NodeGraphFilter, Product}
 import com.lomekwi.cave.pipeline.audio.AudSink
-import com.lomekwi.cave.playback.{Playhead, TrackWorker}
+import com.lomekwi.cave.playback.{PlayState, Playhead, RefreshRequestEvent}
 import com.lomekwi.cave.resource.Resource
 import com.lomekwi.cave.timeline.{Segment, SegmentFactory, Timeline}
 import com.lomekwi.cave.util.i18n.*
@@ -14,7 +14,6 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
-import scala.collection.mutable
 
 final case class ProducedAt(trackIndex: Int, segmentId: Id)
 
@@ -31,8 +30,6 @@ final class ProjectSession(initial: Project) {
   private var savedVersion: Long = 0L
   var savePath: Option[Path] = None
   val producedAt: ConcurrentHashMap[Product, ProducedAt] = new ConcurrentHashMap[Product, ProducedAt]()
-
-  private val workers: mutable.HashMap[Int, TrackWorker] = mutable.HashMap.empty
 
   bus.register(new AudSink(this))
   bus.register(this)
@@ -129,9 +126,7 @@ final class ProjectSession(initial: Project) {
   def applyProject(f: Project => Project): Unit = {
     val previousResources = project.resources
     project = f(project)
-    for (i <- project.timeline.tracks.indices) {
-      worker(i).onTrackChanged()
-    }
+    bus.post(RefreshRequestEvent)
     postResourcesChanged(previousResources, project.resources)
   }
 
@@ -150,16 +145,12 @@ final class ProjectSession(initial: Project) {
     touch()
   }
 
-  def worker(index: Int): TrackWorker = synchronized {
-    workers.getOrElseUpdate(index, new TrackWorker(this, index))
-  }
-
   @Subscribe
   def onProjectFronted(event: ProjectFrontedEvent.type): Unit = {
     if (!active) {
       active = true
-      Gdx.app.log("Project", ("项目 [".in(Zh) | "Project [".in(En)).str() + project.name + ("] 激活，开始轨道循环".in(Zh) | "] activated, starting track loop".in(En)).str())
-      update()
+      Gdx.app.log("Project", ("项目 [".in(Zh) | "Project [".in(En)).str() + project.name + ("] 激活".in(Zh) | "] activated".in(En)).str())
+      bus.post(RefreshRequestEvent)
     }
   }
 
@@ -167,28 +158,22 @@ final class ProjectSession(initial: Project) {
   def onProjectBackgrounded(event: ProjectBackgroundedEvent.type): Unit = {
     if (active) {
       active = false
-      Gdx.app.log("Project", ("项目 [".in(Zh) | "Project [".in(En)).str() + project.name + ("] 后台化，停止轨道循环".in(Zh) | "] backgrounded, stopping track loop".in(En)).str())
-      stopTrackLoops()
+      Gdx.app.log("Project", ("项目 [".in(Zh) | "Project [".in(En)).str() + project.name + ("] 后台化".in(Zh) | "] backgrounded".in(En)).str())
     }
   }
 
-  def update(): Unit = {
-    if (active) {
-      for (track <- project.timeline.getTracks) {
-        val w = worker(track.index)
-        if (w.future.isEmpty || w.future.get.isDone) {
-          w.future = Some(App.workerExecutor.submit(w))
+  @Subscribe
+  def onRefreshRequested(event: RefreshRequestEvent.type): Unit = {
+    val p = playhead
+    if (p.state == PlayState.Seeking) {
+      val version = p.getSeekVersion
+      val tracks = timeline.getTracks
+      if (tracks.isEmpty) {
+        p.reportSeekDone(version, -1, 0)
+      } else {
+        for (track <- tracks) {
+          p.reportSeekDone(version, track.index, tracks.size)
         }
-      }
-    }
-  }
-
-  private def stopTrackLoops(): Unit = {
-    for (track <- project.timeline.getTracks) {
-      val w = worker(track.index)
-      w.future.foreach { future =>
-        future.cancel(true)
-        w.future = None
       }
     }
   }
@@ -197,7 +182,6 @@ final class ProjectSession(initial: Project) {
     bus.post(ProjectBackgroundedEvent)
     App.appEventBus.unregister(this)
     active = false
-    stopTrackLoops()
     for (buffer <- project.resources.values; resource <- buffer) {
       try {
         resource.close()

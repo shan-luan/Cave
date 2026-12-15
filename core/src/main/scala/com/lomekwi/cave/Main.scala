@@ -38,7 +38,6 @@ class Main(fileChooser: NativeFileChooser) extends ApplicationAdapter {
   }
 
   override def render(): Unit = {
-    ui.getFrontendSession.foreach(_.update())
     if (!backgrounded) {
       ui.render()
     }

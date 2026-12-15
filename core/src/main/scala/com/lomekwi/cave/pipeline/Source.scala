@@ -57,13 +57,6 @@ abstract class Source[T <: Product](using ClassTag[T]) extends Filter[T] with Se
    */
   protected def produce(time: Duration, track: Track, segment: Segment): T
 
-  /**
-   * 同步到指定时间
-   * @param time 片段内时间
-   * @param segment 宿主片段
-   */
-  def sync(time: Duration, track: Track, segment: Segment): Unit = {}
-
   /** 源的总时长（微秒） */
   def getDuration: Duration
 

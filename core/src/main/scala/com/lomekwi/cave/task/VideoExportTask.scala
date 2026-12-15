@@ -30,7 +30,6 @@ import scala.compiletime.uninitialized
 class VideoExportTask(private val timeline: Timeline, private val project: Project, outputFile: File, width: Int, height: Int, private val fps: Double, private val bitrate: Int) extends Task {
   private var recorder: FFmpegFrameRecorder = uninitialized
   private var frames: AtomicReferenceArray[Product] = uninitialized
-  private var activeSegments: Array[Segment] = uninitialized
   private var fb: FrameBuffer = uninitialized
   private var batch: SpriteBatch = uninitialized
   @volatile private var t: TimeAt = TimeAt.Zero
@@ -47,7 +46,6 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
       i += 1
     }
     frames = new AtomicReferenceArray[Product](i)
-    activeSegments = new Array[Segment](i)
   }
   fb = new FrameBuffer(Pixmap.Format.RGBA8888, width, height, true)
   batch = new SpriteBatch()
@@ -75,12 +73,6 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
             case s: Segment => s
             case _: Gap => null
           }
-          if (activeSegments(i) != segment) {
-            if (segment != null) {
-              track.syncAt(segment, t)
-            }
-            activeSegments(i) = segment
-          }
           if (segment == null) {
             frames.set(i, null)
           } else {
@@ -102,7 +94,6 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
 
   private def exportAudio(): Unit = {
     val tracks: Array[Track] = timeline.getTracks.toArray
-    val active: Array[Segment] = new Array[Segment](tracks.length)
     val mixBuf: Array[Float] = new Array[Float](VideoExportTask.AUDIO_FRAME_SIZE)
 
     var audioT: TimeAt = TimeAt.Zero
@@ -115,12 +106,6 @@ class VideoExportTask(private val timeline: Timeline, private val project: Proje
           val segment = tracks(i).get(audioT) match {
             case s: Segment => s
             case _: Gap => null
-          }
-          if (active(i) != segment) {
-            if (segment != null) {
-              tracks(i).syncAt(segment, audioT)
-            }
-            active(i) = segment
           }
           if (segment != null) {
             val product = tracks(i).frameAt(segment, audioT)

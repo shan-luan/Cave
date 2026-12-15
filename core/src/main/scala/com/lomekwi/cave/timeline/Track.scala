@@ -629,11 +629,6 @@ case class Track private (index: Int,
     current.get(relative, this)
   }
 
-  /** 把片段同步到绝对时间 time。片段值可能已被替换，按 Id 取当前值。 */
-  def syncAt(s: Segment, time: TimeAt): Unit = {
-    segment(s.id).sync(time - getOrigin(s.id), this)
-  }
-
   /** 轨道上的用户片段 id。 */
   override def iterator: Iterator[Id] = {
     intervalToSeg.valuesIterator.filterNot(id => isBlock(id))

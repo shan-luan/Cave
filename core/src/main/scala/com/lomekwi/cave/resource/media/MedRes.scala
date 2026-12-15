@@ -48,12 +48,6 @@ abstract class MedRes(val path: String) extends Resource with Serializable {
     finally lease.close()
   }
 
-  def sync(consumer: AnyRef, time: Duration): Unit = {
-    val lease = acquire(consumer)
-    try lease.dec.sync(time)
-    finally lease.close()
-  }
-
   override def close(): Unit = {
     pool.disposeAll()
   }

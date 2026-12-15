@@ -25,12 +25,6 @@ class TransitionSourceTest extends GdxTestBase {
   class Timed(val producedAt: Duration) extends Product
 
   private class ProbeSource(duration: Long, nullAt: Duration => Boolean) extends Source[Timed] {
-    var lastSync: Duration = Duration.NegInf
-
-    override def sync(time: Duration, track: Track, segment: Segment): Unit = {
-      lastSync = time
-    }
-
     override protected def produce(time: Duration, track: Track, segment: Segment): Timed = {
       if (nullAt(time)) null else new Timed(time)
     }
@@ -170,26 +164,6 @@ class TransitionSourceTest extends GdxTestBase {
     assert((source.lastFrom) == null)
     assertEquals(source.lastTo.producedAt, span(100))
     assertEqualsFloat(source.lastProgress, 0.2f, 1e-6f)
-  }
-
-  test("sync 用换算后的时间到达两侧") {
-    val (track, transition, _) = placedTrack(leftLead = true, _ => false, _ => false)
-    val leftSource = track.get(at(200)).asInstanceOf[Content].source.asInstanceOf[ProbeSource]
-    val rightSource = track.get(at(1200)).asInstanceOf[Content].source.asInstanceOf[ProbeSource]
-
-    track.syncAt(transition, at(600))
-    assertEquals(leftSource.lastSync, span(600))
-    assertEquals(rightSource.lastSync, span(100))
-  }
-
-  test("翻转后 sync 正确转发") {
-    val (track, transition, _) = placedTrack(leftLead = false, _ => false, _ => false)
-    val leftSource = track.get(at(200)).asInstanceOf[Content].source.asInstanceOf[ProbeSource]
-    val rightSource = track.get(at(1200)).asInstanceOf[Content].source.asInstanceOf[ProbeSource]
-
-    track.syncAt(transition, at(600))
-    assertEquals(leftSource.lastSync, span(600))
-    assertEquals(rightSource.lastSync, span(100))
   }
 
   test("两侧都无帧时不产出帧") {

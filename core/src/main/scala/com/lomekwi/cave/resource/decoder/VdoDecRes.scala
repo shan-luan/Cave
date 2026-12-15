@@ -107,6 +107,11 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
     }
 
     if (isTimeLegal(time)) {
+      val diff = time - getLastFrameTime
+      if (diff < 0.micros || diff > lengthPerFrame * 2) {
+        seek(time)
+        bufferedPixels = None
+      }
       val nextFrameTime = getTimestamp + lengthPerFrame
 
       if (!((time < nextFrameTime) && bufferedPixels.isDefined)) {

@@ -18,6 +18,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
   private final val sampleBuf: Array[Float] = new Array[Float](SIZE * 8)
   private final val output: Array[Float] = new Array[Float](SIZE)
   private var bufLen: Int = 0
+  private var lastGrabTime: Duration = Duration.NegInf
 
   override def grab(): Frame = {
     grabber.grabSamples()
@@ -59,6 +60,12 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
       product.samples = None
       return
     }
+
+    val diff = time - lastGrabTime
+    if (diff < 0.micros || diff > AudDecRes.SEEK_THRESHOLD) {
+      seek(time)
+    }
+    lastGrabTime = time
 
     var written = 0
     util.Arrays.fill(output, 0f)
@@ -154,4 +161,8 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
   override def lengthPerFrame: Duration = {
     (SIZE / 2 * 1.seconds.value / 44100).micros
   }
+}
+
+object AudDecRes {
+  private val SEEK_THRESHOLD: Duration = 30.millis
 }

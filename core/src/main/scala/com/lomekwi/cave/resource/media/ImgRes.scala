@@ -67,9 +67,6 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     imgProduct.unpackRowLength = unpackRowLength
   }
 
-  override def sync(consumer: AnyRef, time: Duration): Unit = {
-  }
-
   private def getTexture: Texture = {
     texture.getOrElse {
       cachedPixels match {

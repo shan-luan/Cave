@@ -58,13 +58,6 @@ abstract class TransitionSource[I <: Product, O <: Product](val from: Source[? <
     }
   }
 
-  override def sync(time: Duration, track: Track, segment: Segment): Unit = {
-    val (fromSeg, toSeg, _) = rawSides(segment, track)
-    val abs: TimeAt = track.getOrigin(segment) + time
-    fromSeg.sync(abs - track.getOrigin(fromSeg), track)
-    toSeg.sync(abs - track.getOrigin(toSeg), track)
-  }
-
   override def getDuration: Duration = Duration.Inf
 
   override def getDefaultDuration: Option[Duration] = None

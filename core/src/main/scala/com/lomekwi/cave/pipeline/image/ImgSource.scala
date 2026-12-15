@@ -32,10 +32,6 @@ class ImgSource(val imgRes: ImgRes) extends Source[Img] {
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(widthOut, heightOut)
 
-  override def sync(time: Duration, track: Track, segment: Segment): Unit = {
-    imgRes.sync(java.lang.Long.valueOf(segment.id.value), time)
-  }
-
   override protected def produce(time: Duration, track: Track, segment: Segment): Img = {
     if (product != null && lastTrackIndex != track.index) {
       initialized = false

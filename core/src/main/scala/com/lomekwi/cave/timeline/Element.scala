@@ -60,14 +60,6 @@ sealed trait Segment extends Element {
     if (chain.isEmpty) source.headOut.getData(chain).asInstanceOf[Product] else chain.lastFilter.filterOut.getData(chain).asInstanceOf[Product]
   }
 
-  /**
-   * 同步到指定时间，与 [[get]] 同锁。
-   * @param time 片段内时间
-   */
-  def sync(time: Duration, track: Track): Unit = source.synchronized {
-    source.sync(time, track, this)
-  }
-
   /** 挂载滤镜。滤镜处理的帧类型必须接受本片段源的产出类型，否则抛 [[IllegalArgumentException]]。 */
   def attach(filter: Filter[?])(using ids: IdSource): Segment = {
     require(filter.getType.isAssignableFrom(source.getType),

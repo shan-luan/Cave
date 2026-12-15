@@ -35,10 +35,6 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
 
   override val otherOutPorts: Vector[Node.OutPort[?]] = Vector(widthOut, heightOut, durationOut)
 
-  override def sync(time: Duration, track: Track, segment: Segment): Unit = {
-    vdoRes.sync(java.lang.Long.valueOf(segment.id.value), time)
-  }
-
   override protected def produce(time: Duration, track: Track, segment: Segment): Img = {
     if (product != null && lastTrackIndex != track.index) {
       initialized = false
