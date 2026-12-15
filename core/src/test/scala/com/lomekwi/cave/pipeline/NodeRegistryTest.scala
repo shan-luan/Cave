@@ -1,6 +1,6 @@
 package com.lomekwi.cave.pipeline
 
-import com.lomekwi.cave.pipeline.FilterChainTest.FpCont
+import com.lomekwi.cave.pipeline.FilterChainTest.NumCont
 import com.lomekwi.cave.pipeline.num.RandomNode
 import com.lomekwi.cave.project.{IdSource, TestIds}
 
@@ -12,7 +12,7 @@ class NodeRegistryTest extends munit.FunSuite {
 
   test("滤镜菜单排除非滤镜节点") {
     val registry = new NodeRegistry()
-    val segment = new FpCont(1)
+    val segment = new NumCont(1)
     val compatible = (0 until registry.getCompatibleCount(segment))
       .flatMap(i => registry.createCompatible(segment, i))
 
@@ -26,7 +26,7 @@ class NodeRegistryTest extends munit.FunSuite {
     for (i <- 0 until registry.getCount) {
       assertEquals(registry.nameOf(i), registry.create(i).name)
     }
-    val segment = new FpCont(1)
+    val segment = new NumCont(1)
     for (i <- 0 until registry.getCompatibleCount(segment)) {
       assertEquals(registry.compatibleNameOf(segment, i), registry.createCompatible(segment, i).map(_.name))
     }

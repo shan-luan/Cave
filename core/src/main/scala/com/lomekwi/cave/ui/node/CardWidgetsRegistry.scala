@@ -26,7 +26,7 @@ class CardWidgetsRegistry {
   registerIn(classOf[Text], (port, segment, _) => new TextPortEditor(port, segment))
   registerIn(classOf[NodeGraph], (port, segment, owner) => new NodeGraphPortEditor(port, owner, segment))
   registerOut(classOf[Time], port => new TimeOutputRow(port))
-  registerOut(classOf[Num], port => new FpOutputRow(port))
+  registerOut(classOf[Num], port => new NumOutputRow(port))
 
   /** 注册输入端口的 widget 工厂。目标类型为端口声明类型，查找时取最近的已注册父类。 */
   private def registerIn(pType: Class[?], factory: InFactory): Unit = {

@@ -1,6 +1,6 @@
 package com.lomekwi.cave.pipeline
 
-import com.lomekwi.cave.pipeline.FilterChainTest.{AddFilter, FpCont}
+import com.lomekwi.cave.pipeline.FilterChainTest.{AddFilter, NumCont}
 import com.lomekwi.cave.project.{IdSource, TestIds}
 import com.lomekwi.cave.timeline.{Segment, Duration}
 import com.lomekwi.cave.timeline.Duration.*
@@ -34,8 +34,8 @@ class NodeGraphFilterTest extends munit.FunSuite {
     val ngf = NodeGraphFilter()
     assert((graphIn(ngf).out.getType(null)) == null)
 
-    val segment: Segment = new FpCont(10).addFilter(ngf)
-    assert((classOf[FilterChainTest.Fpable]) eq (graphIn(ngf).out.getType(segment.filterChain)))
+    val segment: Segment = new NumCont(10).addFilter(ngf)
+    assert((classOf[FilterChainTest.Numable]) eq (graphIn(ngf).out.getType(segment.filterChain)))
   }
 
   test("图输入把帧转发给内部滤镜") {
@@ -47,9 +47,9 @@ class NodeGraphFilterTest extends munit.FunSuite {
       .link(add.filterIn, graphIn(base).out)
       .link(sinkIn, add.filterOut)
     val ngf = base.withInnerNodes(edited)
-    val segment: Segment = new FpCont(10).addFilter(ngf)
+    val segment: Segment = new NumCont(10).addFilter(ngf)
 
-    assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[FilterChainTest.Fpable].`val`, 15.0, 0)
+    assertEqualsDouble(segment.get(0.micros, null).asInstanceOf[FilterChainTest.Numable].`val`, 15.0, 0)
   }
 
   test("序列化往返保留图输入") {
@@ -61,13 +61,13 @@ class NodeGraphFilterTest extends munit.FunSuite {
       .link(add.filterIn, graphIn(base).out)
       .link(sinkIn, add.filterOut)
     val ngf = base.withInnerNodes(edited)
-    val segment: Segment = new FpCont(10).addFilter(ngf)
+    val segment: Segment = new NumCont(10).addFilter(ngf)
 
     val copy: Segment = roundTrip(segment)
 
     val copyNgf = copy.filters(0).asInstanceOf[NodeGraphFilter]
     assert((graphIn(copyNgf)) != null)
-    assertEqualsDouble(copy.get(0.micros, null).asInstanceOf[FilterChainTest.Fpable].`val`, 15.0, 0)
+    assertEqualsDouble(copy.get(0.micros, null).asInstanceOf[FilterChainTest.Numable].`val`, 15.0, 0)
   }
 
   private def graphIn(ngf: NodeGraphFilter): GraphInNode = {
