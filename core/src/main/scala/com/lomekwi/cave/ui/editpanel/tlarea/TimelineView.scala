@@ -362,7 +362,6 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
       }
     }
     if (splitAny) {
-      session.snapshot()
       for (g <- group) {
         session.applyProject(_.withTimeline(session.timeline.dropGroup(g)))
         if (beforeSegments.size >= 2) regroup(beforeSegments)
