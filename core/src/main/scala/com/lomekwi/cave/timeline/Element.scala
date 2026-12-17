@@ -57,7 +57,7 @@ sealed trait Segment extends Element {
    */
   final def get(time: Duration, track: Track): Product = source.synchronized {
     source.bind(time, track, this)
-    if (chain.isEmpty) source.headOut.getData(chain).asInstanceOf[Product] else chain.lastFilter.filterOut.getData(chain).asInstanceOf[Product]
+    if (chain.isEmpty) source.headOut.getData(chain) else chain.lastFilter.filterOut.getData(chain).asInstanceOf[Product]
   }
 
   /** 挂载滤镜。滤镜处理的帧类型必须接受本片段源的产出类型，否则抛 [[IllegalArgumentException]]。 */
