@@ -1,16 +1,19 @@
 package com.lomekwi.cave.app.copy
 
 import com.google.common.eventbus.Subscribe
-import com.lomekwi.cave.app.selection.SegmentSetSelectedEvent
+import com.lomekwi.cave.app.selection.SelectionChangedEvent
+import com.lomekwi.cave.project.{Id, ProjectSession}
 
 class CopyManager {
   var clipboard: Option[Copyable] = None
-  private var latestCopyable: Option[Copyable] = None
+  private var latestSelection: Vector[Id] = Vector.empty
+  private var selectionSession: Option[ProjectSession] = None
 
   /** 复制以"当前选中集"为单位。 */
   @Subscribe
-  def onSelection(e: SegmentSetSelectedEvent): Unit = {
-    latestCopyable = Some(e.set)
+  def onSelection(e: SelectionChangedEvent): Unit = {
+    latestSelection = e.selectedIds
+    selectionSession = Some(e.session)
   }
 
   @Subscribe
@@ -22,7 +25,10 @@ class CopyManager {
   }
 
   def copy(): Unit = {
-    latestCopyable.foreach(c => clipboard = Some(c.copy()))
+    selectionSession.foreach { session =>
+      val segments = latestSelection.flatMap(id => session.timeline.segment(id))
+      clipboard = Some(PasteTemplate.of(segments, session.timeline)(using session.idSource))
+    }
   }
 
   def copy(copyable: Copyable): Unit = {

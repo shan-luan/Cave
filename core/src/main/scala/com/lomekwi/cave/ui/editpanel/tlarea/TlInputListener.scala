@@ -18,8 +18,7 @@ class TlInputListener(private final val timelineView: TimelineView) extends Inpu
   private[tlarea] var scrubbing: Boolean = false
 
   override def touchDown(event: InputEvent, x: Float, y: Float, pointer: Int, button: Int): Boolean = {
-    if (button == Input.Buttons.LEFT && !timelineView.marqueeActive) {
-      timelineView.clearSelection()
+    if (button == Input.Buttons.LEFT && !timelineView.isMarqueeActive) {
       timelineView.playhead.beginScrub()
       timelineView.playhead.seek(timelineView.xToAbsoluteTime(x).max(TimeAt.Zero))
       scrubbing = true
@@ -43,7 +42,7 @@ class TlInputListener(private final val timelineView: TimelineView) extends Inpu
   }
 
   override def touchDragged(event: InputEvent, x: Float, y: Float, pointer: Int): Unit = {
-    if (!timelineView.marqueeActive) {
+    if (!timelineView.isMarqueeActive) {
       timelineView.playhead.seek(timelineView.xToAbsoluteTime(x).max(TimeAt.Zero))
     }
   }

@@ -6,7 +6,7 @@ import com.lomekwi.cave.util.i18n.BasicLang.*
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.google.common.eventbus.Subscribe
 import com.lomekwi.cave.app.App
-import com.lomekwi.cave.app.selection.{SegmentSet, SegmentSetSelectedEvent}
+import com.lomekwi.cave.app.selection.SelectionChangedEvent
 import com.kotcrab.vis.ui.widget.MenuItem
 import com.kotcrab.vis.ui.widget.PopupMenu
 import com.kotcrab.vis.ui.widget.VisLabel
@@ -26,7 +26,7 @@ import scala.compiletime.uninitialized
 class Inspector extends VisTable {
   private final val content: VisTable = new VisTable()
   private var currentSegment: Option[Id] = None
-  private var currentSet: SegmentSet = uninitialized
+  private var currentSet: Vector[Id] = uninitialized
 
   {
     val scrollPane = new VisScrollPane(content)
@@ -35,14 +35,14 @@ class Inspector extends VisTable {
   }
 
   @Subscribe
-  def onSelectionChanged(e: SegmentSetSelectedEvent): Unit = {
+  def onSelectionChanged(e: SelectionChangedEvent): Unit = {
     val count = e.selectedCount
     if (count == 0) {
       showEmpty()
     } else if (count == 1) {
-      showInfo(e.set.head)
+      showInfo(e.selectedIds.head)
     } else {
-      showMultiInfo(e.set)
+      showMultiInfo(e.selectedIds)
     }
   }
 
@@ -62,7 +62,7 @@ class Inspector extends VisTable {
     content.add(new VisLabel(("未选择源".in(Zh) | "No source selected".in(En)).str())).expand().center()
   }
 
-  private def showMultiInfo(set: SegmentSet): Unit = {
+  private def showMultiInfo(set: Vector[Id]): Unit = {
     currentSegment = None
     currentSet = set
     content.clear()

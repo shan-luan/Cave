@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ScissorStack
 import com.badlogic.gdx.scenes.scene2d.{Actor, InputEvent, InputListener}
 import com.badlogic.gdx.{Application, Gdx, Input}
 import com.lomekwi.cave.app.App
+import com.lomekwi.cave.app.selection.Selectable
 import com.lomekwi.cave.project.Id
 import com.lomekwi.cave.timeline.*
 import com.lomekwi.cave.timeline.Duration.*
@@ -15,12 +16,13 @@ import com.lomekwi.cave.ui.Colors
 import scala.collection.mutable
 
 /** 时间线上单个片段的可视化表示与交互入口。 */
-abstract class TlSegmentActor(initial: Segment) extends Actor {
+abstract class TlSegmentActor(initial: Segment) extends Actor with Selectable {
   final val id: Id = initial.id
   private[tlarea] var segment: Segment = initial
   private[tlarea] var track: Option[Track] = None
   private[tlarea] var tl: Option[TimelineView] = None
   var dragSide: DragSide = DragSide.NONE
+  private var selected: Boolean = false
 
   private[tlarea] var firstX: Float = Float.NaN
   private[tlarea] var firstY: Float = Float.NaN
@@ -57,7 +59,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
       if (g != null) {
         tl.foreach { view =>
           for (memberId <- g if memberId != id) {
-            view.actorById.get(memberId).foreach(_.setHovered(true))
+            view.actorById.get(memberId).filter(_.getParent eq view).foreach(_.setHovered(true))
           }
         }
       }
@@ -73,7 +75,7 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
       if (g != null) {
         tl.foreach { view =>
           for (memberId <- g if memberId != id) {
-            view.actorById.get(memberId).foreach(_.setHovered(false))
+            view.actorById.get(memberId).filter(_.getParent eq view).foreach(_.setHovered(false))
           }
         }
       }
@@ -94,10 +96,6 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
           dragSide = DragSide.MIDDLE
         }
         event.stop()
-        val alreadySelected: Boolean = timelineView.selectedSegments.contains(id)
-        if (!alreadySelected) {
-          timelineView.selectSegment(id, false)
-        }
         tl = Some(timelineView)
         initDrag(x, y)
         true
@@ -158,8 +156,10 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
     this.hovered = hovered
   }
 
-  private def isSelected: Boolean = {
-    tl.exists(_.selectedSegments.contains(id))
+  override def isSelected: Boolean = selected
+
+  override def setSelected(selected: Boolean): Unit = {
+    this.selected = selected
   }
 
   /** 开始拖拽会话。 */
@@ -330,7 +330,9 @@ abstract class TlSegmentActor(initial: Segment) extends Actor {
   /** 收集参与拖拽的成员。 */
   private def initDragMembers(): Unit = {
     val view = tl.get
-    val selected = view.selectedSegments
+    val selected: Seq[Id] = view.selectedActors.collect {
+      case a: TlSegmentActor => a.id
+    }
     val candidates = mutable.ArrayBuffer.empty[Id]
     if (selected.size > 1 && selected.contains(id)) {
       candidates += id

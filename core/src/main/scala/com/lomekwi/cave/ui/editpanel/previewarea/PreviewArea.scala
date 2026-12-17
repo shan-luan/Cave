@@ -8,7 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.{Group, InputEvent}
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.google.common.eventbus.Subscribe
 import com.lomekwi.cave.app.App
-import com.lomekwi.cave.app.selection.SegmentSetSelectedEvent
+import com.lomekwi.cave.app.selection.SelectionChangedEvent
 import com.lomekwi.cave.project.{Id, ProducedAt, ProjectSession}
 import com.lomekwi.cave.pipeline.Product
 import com.lomekwi.cave.pipeline.image.Renderable
@@ -169,14 +169,14 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
   }
 
   @Subscribe
-  def onSelectionChanged(event: SegmentSetSelectedEvent): Unit = {
-    if (!(event.set.timeline eq session.timeline)) return
+  def onSelectionChanged(event: SelectionChangedEvent): Unit = {
+    if (event.session ne session) return
     for (product <- products) {
       if (product != null) {
         product.actor match {
           case tfa: TransActor =>
             val segId = session.producedAt.get(product).segmentId
-            val selected = segId != Id.noId() && event.set.contains(segId)
+            val selected = segId != Id.noId() && event.selectedIds.contains(segId)
             tfa.setSelected(selected)
           case _ =>
         }

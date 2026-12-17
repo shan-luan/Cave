@@ -5,26 +5,27 @@ import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.{Color, Cursor}
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.utils.DragListener
-import com.badlogic.gdx.scenes.scene2d.{Group, InputEvent}
+import com.badlogic.gdx.scenes.scene2d.{Actor, Group, InputEvent}
 import com.badlogic.gdx.{Gdx, Input}
 import com.lomekwi.cave.app.App
 import com.lomekwi.cave.app.copy.PasteTemplate
-import com.lomekwi.cave.app.selection.{SegmentSet, SegmentSetSelectedEvent}
+import com.lomekwi.cave.app.selection.SelectionChangedEvent
 import com.lomekwi.cave.app.shortcut.ShortcutAction
 import com.lomekwi.cave.playback.Playhead
 import com.lomekwi.cave.project.{Id, ProjectSession}
 import com.lomekwi.cave.timeline.*
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.~~
 import com.lomekwi.cave.ui.{Colors, Focusable}
+import com.lomekwi.cave.ui.widget.SelectableGroup
 import com.lomekwi.cave.util.niceScale
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 import space.earlygrey.shapedrawer.ShapeDrawer
 
 import scala.collection.mutable
-import scala.compiletime.uninitialized
 
-class TimelineView(private[tlarea] final val session: ProjectSession) extends Group with Focusable {
+class TimelineView(private[tlarea] final val session: ProjectSession) extends Group with Focusable with SelectableGroup {
 
   private final val renderer: TimelineRenderer = new TimelineRenderer()
   final val srcMenu: TlSegmentMenu = new TlSegmentMenu(this)
@@ -39,27 +40,18 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
   private[tlarea] var snapIndicatorTime: Option[TimeAt] = None
 
   private[tlarea] var dirty: Boolean = true
-  private[tlarea] var selectedSegments: SegmentSet = uninitialized
   private[tlarea] val actorById: mutable.HashMap[Id, TlSegmentActor] = mutable.HashMap.empty
+  private var actorTimeline: Timeline = null
 
   private final val pointer: Vector2 = new Vector2()
 
   private final val inputListener: TlInputListener = new TlInputListener(this)
-  private final val captureListener: TlCaptureListener = new TlCaptureListener(this)
 
   /** 当前有拖拽会话的片段。 */
   private[tlarea] var draggingActor: Option[TlSegmentActor] = None
 
   /** [[TimelineView.Actions.SEEK]] 快捷键按住时的刷动会话标志。 */
   private var seekScrubbing: Boolean = false
-
-  private[tlarea] var marqueeActive: Boolean = false
-  private[tlarea] var marqueeStartX: Float = 0
-  private[tlarea] var marqueeStartY: Float = 0
-  private[tlarea] var marqueeEndX: Float = 0
-  private[tlarea] var marqueeEndY: Float = 0
-
-  selectedSegments = new SegmentSet(session)
 
   session.bus.register(this)
 
@@ -71,7 +63,6 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
 
   private def addDefaultListeners(): Unit = {
     addListener(inputListener)
-    addCaptureListener(captureListener)
     App.root.dragAndDrop.addTarget(new TlDropTarget(this))
     addListener(new DragListener {
       setButton(Input.Buttons.MIDDLE)
@@ -145,25 +136,38 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
         seekScrubbing = false
       }
 
-      if (draggingActor.isDefined || inputListener.scrubbing || marqueeActive) {
+      if (draggingActor.isDefined || inputListener.scrubbing || isMarqueeActive) {
         pointer.set(Gdx.input.getX.toFloat, Gdx.input.getY.toFloat)
         getStage.screenToStageCoordinates(pointer)
         stageToLocalCoordinates(pointer)
 
         draggingActor.foreach(_.dragTo(pointer.x, pointer.y))
         if (inputListener.scrubbing) seekPlayheadAtX(pointer.x)
-        if (marqueeActive) {
-          marqueeEndX = pointer.x
-          marqueeEndY = pointer.y
+        if (isMarqueeActive) {
+          updateMarquee(pointer.x, pointer.y)
         }
       }
     }
 
     if (dirty) {
+      val currentTimeline = timeline
+      if (actorTimeline ne currentTimeline) {
+        val validIds: Set[Id] = currentTimeline.getTracks.iterator.flatMap(_.iterator).toSet
+        for (id <- actorById.keys.toList if !validIds.contains(id)) {
+          actorById.remove(id)
+        }
+        val stale: Seq[Actor] = selectedActors.collect {
+          case a: TlSegmentActor if !validIds.contains(a.id) => a
+        }
+        if (stale.nonEmpty) {
+          removeFromSelection(stale)
+        }
+        actorTimeline = currentTimeline
+      }
+
       clearChildren(false)
 
       val visibleInterval = view.visibleInterval()
-      val nextActors = mutable.HashMap.empty[Id, TlSegmentActor]
       for (i <- timeline.getTracks.indices.reverse) {
         val track = timeline.getTracks(i)
 
@@ -174,7 +178,6 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
         for (s <- entries) {
           val id = s.id
           val actor = actorById.getOrElseUpdate(id, s.getTlSegmentActor)
-          nextActors(id) = actor
           actor.tl = Some(this)
           actor.track = Some(track)
           actor.segment = track.segment(id)
@@ -191,8 +194,6 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
           actor.initMenu()
         }
       }
-      actorById.clear()
-      actorById ++= nextActors
 
       dirty = false
     }
@@ -209,14 +210,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
       val x = absoluteTimeToX(time)
       renderer.shapeDrawer.line(x, 0, x, getHeight, Colors.SNAP_GUIDE, 2)
     }
-    if (marqueeActive) {
-      val x = Math.min(marqueeStartX, marqueeEndX)
-      val y = Math.min(marqueeStartY, marqueeEndY)
-      val w = Math.abs(marqueeEndX - marqueeStartX)
-      val h = Math.abs(marqueeEndY - marqueeStartY)
-      renderer.shapeDrawer.filledRectangle(x, y, w, h, new Color(1, 1, 1, 0.3f))
-      renderer.shapeDrawer.rectangle(x, y, w, h, Color.WHITE)
-    }
+    drawMarquee()
   }
 
   def dispose(): Unit = {
@@ -235,52 +229,110 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
     playhead.seek(xToAbsoluteTime(x).max(TimeAt.Zero))
   }
 
-  /** 单选/追加选择，选中的是组则整组一起切换。 */
-  def selectSegment(id: Id, addToSelection: Boolean): Unit = {
-    timeline.getGroup(id) match {
-      case Some(group) =>
-        if (addToSelection) {
-          val anySelected = group.exists(memberId => selectedSegments.contains(memberId))
-          for (memberId <- group) {
-            if (anySelected) selectedSegments.remove(memberId) else selectedSegments.add(memberId)
-          }
-        } else {
-          selectedSegments.clear()
-          for (memberId <- group) {
-            selectedSegments.add(memberId)
-          }
-        }
-      case None =>
-        if (!addToSelection) {
-          selectedSegments.clear()
-          selectedSegments.add(id)
-        } else if (selectedSegments.contains(id)) {
-          selectedSegments.remove(id)
-        } else {
-          selectedSegments.add(id)
-        }
+  private[tlarea] def actorOf(id: Id): Option[TlSegmentActor] = {
+    actorById.get(id).orElse {
+      timeline.segment(id).map { s =>
+        val actor = s.getTlSegmentActor
+        actorById.put(id, actor)
+        actor
+      }
     }
-    publishSelection()
+  }
+
+  /** 单选/追加选择，选中的是组则整组一起切换。 */
+  def selectSegment(id: Id, additive: Boolean): Unit = {
+    actorOf(id).foreach { actor =>
+      val members: Seq[Actor] = selectionMembers(actor)
+      if (additive) {
+        if (members.exists(isSelectedActor)) {
+          removeFromSelection(members)
+        } else {
+          addToSelection(members)
+        }
+      } else {
+        replaceSelection(members)
+      }
+    }
   }
 
   /** 整体替换选中集。 */
   private[tlarea] def selectSegments(ids: Iterable[Id]): Unit = {
-    selectedSegments.clear()
-    for (id <- ids) {
-      selectedSegments.add(id)
-    }
-    publishSelection()
+    replaceSelection(ids.iterator.flatMap(id => actorOf(id)).toSeq)
   }
 
-  def clearSelection(): Unit = {
-    selectedSegments.clear()
-    publishSelection()
-  }
-
-  private def publishSelection(): Unit = {
-    val e = SegmentSetSelectedEvent(selectedSegments, selectedSegments.size)
+  override protected def onSelectionChanged(): Unit = {
+    val e = SelectionChangedEvent(selectedSegmentIds, session)
     session.bus.post(e)
     App.appEventBus.post(e)
+  }
+
+  private def selectedSegmentIds: Vector[Id] = {
+    selectedActors.iterator.collect {
+      case a: TlSegmentActor => a.id
+    }.toVector
+  }
+
+  override protected def selectionMembers(actor: Actor): Seq[Actor] = actor match {
+    case a: TlSegmentActor =>
+      timeline.getGroup(a.id) match {
+        case Some(group) => group.iterator.flatMap(id => actorOf(id)).toSeq
+        case None => Seq(actor)
+      }
+    case _ => Seq(actor)
+  }
+
+  override protected def isMarqueeModifierActive(): Boolean = {
+    App.shortcutManager.isActive(TimelineView.Actions.MARQUEE_SELECT)
+  }
+
+  override protected def finishMarquee(minX: Float, minY: Float, maxX: Float, maxY: Float): Unit = {
+    val firstTrack: Int = Math.max(0, yToTrackIndex(maxY))
+    val lastTrack: Int = Math.min(timeline.getTrackCount - 1, yToTrackIndex(minY))
+
+    val toSelect: mutable.LinkedHashSet[Id] = mutable.LinkedHashSet.empty
+    var i = firstTrack
+    while (i <= lastTrack) {
+      val track: Track = timeline.getTrackOrCreate(i)
+      val trackTop: Float = trackIndexToTopY(i)
+      val trackBottom: Float = trackTop - view.trackHeight
+
+      if (!(trackTop <= minY || trackBottom >= maxY)) {
+        var intervalStartTime: TimeAt = xToAbsoluteTime(minX)
+        var intervalEndTime: TimeAt = xToAbsoluteTime(maxX)
+        if (intervalStartTime > intervalEndTime) {
+          val t = intervalStartTime
+          intervalStartTime = intervalEndTime
+          intervalEndTime = t
+        }
+
+        val timeInterval: Interval = intervalStartTime ~~ intervalEndTime
+        val hits = track.getIntersecting(timeInterval)
+        val covering = hits.collectFirst {
+          case t: Transition if track.interval(t).contains(timeInterval.lo) => t
+        }
+        val selected = covering match {
+          case Some(t) => Seq(t)
+          case None => hits.toSeq
+        }
+        for (s <- selected) {
+          val r = track.interval(s)
+          val sourceLeft: Float = absoluteTimeToX(r.lo)
+          val sourceRight: Float = absoluteTimeToX(r.hi)
+
+          if (sourceRight > minX && sourceLeft < maxX) {
+            timeline.getGroup(s.id) match {
+              case Some(group) => toSelect.addAll(group)
+              case None => toSelect.add(s.id)
+            }
+          }
+        }
+      }
+      i += 1
+    }
+
+    if (toSelect.nonEmpty) {
+      selectSegments(toSelect)
+    }
   }
 
   private[tlarea] def removeSegment(segmentActor: TlSegmentActor): Unit = {
@@ -387,10 +439,10 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
   }
 
   private[tlarea] def deleteSelected(): Unit = {
-    if (selectedSegments.isEmpty) {
+    val ids: Seq[Id] = selectedSegmentIds
+    if (ids.isEmpty) {
       deleteAtCursor()
     } else {
-      val ids: Seq[Id] = selectedSegments.toSeq
       clearSelection()
       session.snapshot()
       session.applyProject(p => p.withTimeline(p.timeline.remove(ids)(using session.idSource)))
@@ -400,15 +452,16 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
 
   /** 选中的片段里但凡有已分组的就先解散，否则把它们合成一组。 */
   private[tlarea] def groupSelectedSegments(): Unit = {
-    if (selectedSegments.size < 2) return
+    val ids: Seq[Id] = selectedSegmentIds
+    if (ids.size < 2) return
 
-    val anyInGroup = selectedSegments.exists(id => session.timeline.getGroup(id).isDefined)
+    val anyInGroup = ids.exists(id => session.timeline.getGroup(id).isDefined)
 
     if (anyInGroup) {
       session.snapshot()
       session.applyProject { p =>
         var t = p.timeline
-        for (id <- selectedSegments) {
+        for (id <- ids) {
           t.getGroup(id).foreach { group => t = t.replaceGroup(group, group.remove(id)) }
         }
         p.withTimeline(Timeline(t.tracks, t.groups.filter(_.size >= 2)))
@@ -416,7 +469,7 @@ class TimelineView(private[tlarea] final val session: ProjectSession) extends Gr
     } else {
       session.snapshot()
       val (t, group) = session.timeline.newGroup()
-      session.applyProject(_.withTimeline(t.replaceGroup(group, group.addAll(selectedSegments))))
+      session.applyProject(_.withTimeline(t.replaceGroup(group, group.addAll(ids))))
     }
     dirty = true
   }
