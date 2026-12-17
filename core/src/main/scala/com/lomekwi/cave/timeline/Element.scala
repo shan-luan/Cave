@@ -136,7 +136,10 @@ case class Clip(id: Id, source: Source[? <: Product], chain: FilterChain) extend
 
   override def hashCode: Int = java.lang.Long.hashCode(id.value)
 
-  override def copy(): Clip = copy(source = source.copy())
+  override def copy(): Clip = {
+    val next = source.copy()
+    copy(source = next, chain = chain.copy(source = next))
+  }
 }
 
 /**
@@ -155,7 +158,10 @@ case class Boundless(id: Id, source: Source[? <: Product], chain: FilterChain) e
 
   override def hashCode: Int = java.lang.Long.hashCode(id.value)
 
-  override def copy(): Boundless = copy(source = source.copy())
+  override def copy(): Boundless = {
+    val next = source.copy()
+    copy(source = next, chain = chain.copy(source = next))
+  }
 }
 
 /**
