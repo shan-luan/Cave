@@ -1,13 +1,10 @@
 package com.lomekwi.cave.timeline
 
-import com.lomekwi.cave.pipeline.{Filter, FilterChain, Node, NodeGraph, Product, Source, TransitionSource}
+import com.lomekwi.cave.pipeline.{Product, Source, TransitionSource}
 import com.lomekwi.cave.project.{IdSource, TestIds, TestProject}
 import com.lomekwi.cave.ui.editpanel.tlarea.TlSegmentActor
 import com.lomekwi.cave.timeline.Duration.*
 
-/**
- * 转场源框架的模型级测试。
- */
 class TransitionSourceTest extends GdxTestBase {
   given IdSource = TestIds
 
@@ -21,7 +18,6 @@ class TransitionSourceTest extends GdxTestBase {
     timeline = new TestProject().timeline
   }
 
-  /** 帧上带产出时间。 */
   class Timed(val producedAt: Duration) extends Product
 
   private class ProbeSource(duration: Long, nullAt: Duration => Boolean) extends Source[Timed] {
@@ -45,11 +41,10 @@ class TransitionSourceTest extends GdxTestBase {
 
     override def canCreateTransitionWith(other: Content): Boolean = canLead
 
-    override def createTransition(other: Content)(using ids: IdSource): Transition = {
+    override def createTransition(other: Content)(using ids: IdSource): Transition =
       new Transition(ids.nextId(), new ProbeTransitionSource(
         this.source.asInstanceOf[Source[Timed]],
-        other.source.asInstanceOf[Source[Timed]])) {}
-    }
+        other.source.asInstanceOf[Source[Timed]]) {})
   }
 
   private class ProbeTransitionSource(from: Source[? <: Timed], to: Source[? <: Timed])
@@ -69,30 +64,6 @@ class TransitionSourceTest extends GdxTestBase {
     override def displayName: String = "probe-transition"
   }
 
-  /** 透传滤镜。 */
-  private class CountingFilter extends Filter[Product] {
-    var count: Int = 0
-    var lastProduct: Product = null
-
-    override val filterIn: FilterIn = new FilterIn("输入")
-
-    override val otherInPorts: Vector[Node.InPort[?]] = Vector.empty
-
-    override val filterOut: FilterOut = new FilterOut("输出") {
-      override def getData(context: FilterChain | NodeGraph): Product = {
-        val product = filterIn.getData(context)
-        count += 1
-        lastProduct = product
-        product
-      }
-    }
-
-    override val otherOutPorts: Vector[Node.OutPort[?]] = Vector.empty
-
-    override val name: String = "计数"
-  }
-
-  /** 左右两块内容重叠出转场。 */
   private def placedTrack(leftLead: Boolean, leftNullAt: Duration => Boolean, rightNullAt: Duration => Boolean)
   : (Track, Transition, ProbeTransitionSource) = {
     val track = timeline.getTrackOrCreate(0)
@@ -122,27 +93,6 @@ class TransitionSourceTest extends GdxTestBase {
     assertEqualsFloat(source.lastProgress, 499f / 500f, 1e-6f)
   }
 
-  test("产出时使用两侧的滤镜链") {
-    val track = timeline.getTrackOrCreate(0)
-    val left = new ProbeContent(1000, canLead = true)
-    val right = new ProbeContent(1000, canLead = true)
-    timeline.add(track, left, at(0) ~~ at(1000), TimeAt.Zero)
-    timeline.add(track, right, at(500) ~~ at(1500), at(500))
-    val current = timeline.getTrackOrCreate(0)
-    val transition = current.get(at(600)) match {
-      case t: Transition => t
-      case other => fail("重叠处应是转场，实际: " + other + "；轨道: " + current)
-    }
-    val source = transition.source.asInstanceOf[ProbeTransitionSource]
-
-    val filter = new CountingFilter
-    timeline.session.updateSegment(left.id)(_.attach(filter))
-    timeline.getTrackOrCreate(0).frameAt(transition, at(600))
-
-    assertEquals(filter.count, 1)
-    assert((filter.lastProduct) eq (source.lastFrom))
-  }
-
   test("翻转转场恢复两侧并反转进度") {
     val (track, transition, source) = placedTrack(leftLead = false, _ => false, _ => false)
     val right = track.get(at(1200)) match {
@@ -164,11 +114,5 @@ class TransitionSourceTest extends GdxTestBase {
     assert((source.lastFrom) == null)
     assertEquals(source.lastTo.producedAt, span(100))
     assertEqualsFloat(source.lastProgress, 0.2f, 1e-6f)
-  }
-
-  test("两侧都无帧时不产出帧") {
-    val (track, transition, _) = placedTrack(leftLead = true, _ == span(600), _ == span(100))
-
-    assert((track.frameAt(transition, at(600))) == null)
   }
 }

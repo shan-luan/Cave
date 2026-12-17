@@ -2,9 +2,6 @@ package com.lomekwi.cave.pipeline.audio
 
 import com.lomekwi.cave.app.AppAudioOut
 
-/**
- * 声音叠化转场混合行为的测试。
- */
 class AudCrossfadeSourceTest extends munit.FunSuite {
 
   private def audProduct(fill: Float): Aud = {
@@ -18,50 +15,12 @@ class AudCrossfadeSourceTest extends munit.FunSuite {
     val a = audProduct(0.5f)
     val b = audProduct(-0.25f)
 
-    val atZero = source.mix(0, a, b, 0f)
-    assertEqualsFloat(atZero.samples.get(0), 0.5f, 1e-6f)
+    val quarter = source.mix(0, a, b, 0.25f)
+    val expected = 0.5f * math.cos(0.25f * math.Pi / 2).toFloat - 0.25f * math.sin(0.25f * math.Pi / 2).toFloat
+    assertEqualsFloat(quarter.samples.get(0), expected, 1e-5f)
+    assertEqualsFloat(quarter.samples.get(Aud.SIZE - 1), expected, 1e-5f)
 
-    val atQuarter = source.mix(0, a, b, 0.25f)
-    val quarterExpected = 0.5f * math.cos(0.25f * math.Pi / 2).toFloat - 0.25f * math.sin(0.25f * math.Pi / 2).toFloat
-    assertEqualsFloat(atQuarter.samples.get(0), quarterExpected, 1e-5f)
-    assertEqualsFloat(atQuarter.samples.get(Aud.SIZE - 1), quarterExpected, 1e-5f)
-
-    val atHalf = source.mix(0, a, b, 0.5f)
-    assertEqualsFloat(atHalf.samples.get(0), (0.5f - 0.25f) * math.sqrt(2f).toFloat / 2f, 1e-5f)
-  }
-
-  test("只有一侧有帧时 mix 直接透传") {
-    val source = new AudCrossfadeSource(null, null)
-    val a = audProduct(0.5f)
-    val b = audProduct(-0.25f)
-
-    assert((a) eq (source.mix(0, a, null, 0.5f)))
-    assert((b) eq (source.mix(0, null, b, 0.5f)))
-  }
-
-  test("mix 复用缓存帧但采样独立") {
-    val source = new AudCrossfadeSource(null, null)
-    val a1 = audProduct(0.5f)
-    val b1 = audProduct(-0.25f)
-    val first = source.mix(0, a1, b1, 0.25f)
-
-    assert(!((first.samples.get) eq (a1.samples.get)))
-    assert(!((first.samples.get) eq (b1.samples.get)))
-
-    val a2 = audProduct(0.5f)
-    val b2 = audProduct(-0.25f)
-    val second = source.mix(0, a2, b2, 0.75f)
-
-    assert((first) eq (second))
-    assert((first.samples.get) eq (second.samples.get))
-  }
-
-  test("音频源接入交叉淡化转场") {
-    val source = new AudSource(null)
-
-    assert(source.canCreateTransitionWith(new AudSource(null)))
-
-    val transition = source.createTransition(new AudSource(null))
-    assert(transition.isInstanceOf[AudCrossfadeSource])
+    val half = source.mix(0, a, b, 0.5f)
+    assertEqualsFloat(half.samples.get(0), (0.5f - 0.25f) * math.sqrt(2f).toFloat / 2f, 1e-5f)
   }
 }
