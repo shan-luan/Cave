@@ -2,6 +2,7 @@ package com.lomekwi.cave.resource.decoder
 
 import com.lomekwi.cave.timeline.Duration
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.TimeAt
 import org.bytedeco.ffmpeg.global.avutil.AV_SAMPLE_FMT_FLT
 import com.lomekwi.cave.pipeline.audio.Aud
 import com.lomekwi.cave.resource.media.AudRes
@@ -18,18 +19,18 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
   private final val sampleBuf: Array[Float] = new Array[Float](SIZE * 8)
   private final val output: Array[Float] = new Array[Float](SIZE)
   private var bufLen: Int = 0
-  private var lastGrabTime: Duration = Duration.NegInf
+  private var lastGrabTime: TimeAt = TimeAt.NegInf
 
   override def grab(): Frame = {
     grabber.grabSamples()
   }
 
-  override def seek(time: Duration): Unit = {
+  override def seek(time: TimeAt): Unit = {
     seek(time, 0)
   }
 
   @tailrec
-  private def seek(time: Duration, retry: Int): Unit = {
+  private def seek(time: TimeAt, retry: Int): Unit = {
     bufLen = 0
     try {
       grabber.setAudioTimestamp(time.value)
@@ -43,7 +44,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
   }
 
 
-  override def sync(time: Duration): Unit = {
+  override def sync(time: TimeAt): Unit = {
     if (!initialized) {
       start()
     }
@@ -51,7 +52,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
     seek(validTime)
   }
 
-  override def get(time: Duration, product: Aud): Unit = {
+  override def get(time: TimeAt, product: Aud): Unit = {
     if (!initialized) {
       start()
     }
@@ -89,7 +90,7 @@ class AudDecRes(segment: AudRes) extends DecRes[Aud](segment) {
           product.samples = None
           return
         }
-        if (f.timestamp.micros + lengthPerFrame >= time) {
+        if (TimeAt(f.timestamp.micros) + lengthPerFrame >= time) {
           val sb = f.samples(0).asInstanceOf[FloatBuffer]
           val remaining = sb.remaining()
           if (remaining <= SIZE) {

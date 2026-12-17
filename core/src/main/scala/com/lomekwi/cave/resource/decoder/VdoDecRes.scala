@@ -2,6 +2,7 @@ package com.lomekwi.cave.resource.decoder
 
 import com.lomekwi.cave.timeline.Duration
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.TimeAt
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
 
@@ -17,6 +18,7 @@ import java.nio.ByteBuffer
 class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
   private var bufferedPixels: Option[ByteBuffer] = None
   private var unpackRowLength: Int = 0
+  private var lastGrabTime: TimeAt = TimeAt.NegInf
 
   protected def setPixelFormat(pixelFormat: Int): Unit = {
     grabber.setPixelFormat(pixelFormat)
@@ -80,7 +82,7 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
     super.close()
   }
 
-  override def sync(time: Duration): Unit = {
+  override def sync(time: TimeAt): Unit = {
     if (!initialized) {
       start()
     }
@@ -92,7 +94,7 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
       seek(validTime)
       bufferedPixels = None
     }
-    Gdx.app.debug(("视频解码".in(Zh) | "Video Decode".in(En)).str(), hashCode().toString + ("同步到".in(Zh) | "Synchronized to ".in(En)).str() + (validTime / 1.seconds).toString + ("秒".in(Zh) | "s".in(En)).str())
+    Gdx.app.debug(("视频解码".in(Zh) | "Video Decode".in(En)).str(), hashCode().toString + ("同步到".in(Zh) | "Synchronized to ".in(En)).str() + ((validTime - TimeAt.Zero) / 1.seconds).toString + ("秒".in(Zh) | "s".in(En)).str())
   }
 
   /**
@@ -101,17 +103,18 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
    * @param time  目标时间
    * @param product 要更新的帧对象
    */
-  override def get(time: Duration, product: Img): Unit = {
+  override def get(time: TimeAt, product: Img): Unit = {
     if (!initialized) {
       start()
     }
 
     if (isTimeLegal(time)) {
-      val diff = time - getLastFrameTime
-      if (diff < 0.micros || diff > lengthPerFrame * 2) {
+      val diff = time - lastGrabTime
+      if (diff < 0.micros || diff > lengthPerFrame * 3) {
         seek(time)
         bufferedPixels = None
       }
+      lastGrabTime = time
       val nextFrameTime = getTimestamp + lengthPerFrame
 
       if (!((time < nextFrameTime) && bufferedPixels.isDefined)) {
@@ -135,7 +138,7 @@ class VdoDecRes(segment: VdoRes) extends DecRes[Img](segment) {
     }
   }
 
-  override def seek(time: Duration): Unit = {
+  override def seek(time: TimeAt): Unit = {
     grabber.setVideoTimestamp(time.value)
   }
 }

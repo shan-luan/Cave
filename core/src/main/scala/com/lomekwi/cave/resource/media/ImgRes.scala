@@ -11,6 +11,7 @@ import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.resource.decoder.ImgDecRes
 import com.lomekwi.cave.timeline.Duration
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.TimeAt
 
 import java.io.ObjectInputStream
 import java.nio.ByteBuffer
@@ -39,7 +40,7 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
     height = idr.getHeight
     val tmp = new Img()
     try {
-      idr.get(0.micros, tmp)
+      idr.get(TimeAt.Zero, tmp)
       cachedPixels = idr.cachedPixels
       unpackRowLength = idr.unpackRowLength
       decoded = true
@@ -51,12 +52,12 @@ class ImgRes(path: String) extends MedRes(path) with Previewable with Showable {
 
   final val frameLength: Duration = 1.seconds / 30
 
-  override def get(consumer: AnyRef, time: Duration, product: Product): Unit = {
+  override def get(consumer: AnyRef, time: TimeAt, product: Product): Unit = {
     if (!decoded) {
       Using.resource(new ImgDecRes(this)) { dec =>
         dec.start()
         val tmp = new Img()
-        dec.get(0.micros, tmp)
+        dec.get(TimeAt.Zero, tmp)
         cachedPixels = dec.cachedPixels
         unpackRowLength = dec.unpackRowLength
       }

@@ -5,6 +5,7 @@ import com.lomekwi.cave.resource.Resource
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.timeline.Duration
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.TimeAt
 
 import java.io.ObjectInputStream
 import java.io.Serializable
@@ -42,7 +43,7 @@ abstract class MedRes(val path: String) extends Resource with Serializable {
     pool.acquire(consumer)
   }
 
-  def get(consumer: AnyRef, time: Duration, product: Product): Unit = {
+  def get(consumer: AnyRef, time: TimeAt, product: Product): Unit = {
     val lease = acquire(consumer)
     try lease.dec.asInstanceOf[DecRes[Product]].get(time, product)
     finally lease.close()

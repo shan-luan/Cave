@@ -2,6 +2,7 @@ package com.lomekwi.cave.resource.media
 
 import com.lomekwi.cave.timeline.Duration
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.TimeAt
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Pixmap
@@ -128,7 +129,7 @@ class VdoRes(path: String) extends MedRes(path) with Previewable with Showable {
             running = false
           } else {
             try {
-              val t = interval * idx.toLong
+              val t = TimeAt(interval * idx.toLong)
               dec.sync(t)
               val f: Frame = dec.grab()
               if (f != null && f.image != null && f.image(0).isInstanceOf[ByteBuffer]) {

@@ -3,7 +3,7 @@ package com.lomekwi.cave.pipeline.audio
 import com.lomekwi.cave.app.AppAudioOut
 import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph, Time}
 import com.lomekwi.cave.resource.media.AudRes
-import com.lomekwi.cave.timeline.{Segment, Duration, Track}
+import com.lomekwi.cave.timeline.{Segment, Duration, TimeAt, Track}
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlAudSegmentActor, TlSegmentActor}
 import com.lomekwi.cave.util.i18n.*
 import com.lomekwi.cave.util.i18n.BasicLang.*
@@ -22,7 +22,7 @@ class AudSource(val audRes: AudRes) extends Source[Aud] {
     }
 
     try {
-      audRes.get(java.lang.Long.valueOf(segment.id.value), time, product)
+      audRes.get(java.lang.Long.valueOf(segment.id.value), TimeAt(time), product)
       if (product.samples.isEmpty) null else product
     } catch {
       case e: Exception =>

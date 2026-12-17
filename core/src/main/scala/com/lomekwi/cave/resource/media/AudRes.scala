@@ -9,6 +9,7 @@ import com.lomekwi.cave.resource.decoder.AudDecRes
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.timeline.Duration
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.TimeAt
 import com.lomekwi.cave.ui.Colors
 
 import java.io.ObjectInputStream
@@ -104,11 +105,11 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
         val product = new Aud(44100)
         val peaks = new Array[Float](W)
         val frameLen = dec.lengthPerFrame
-        var t = 0.micros
+        var t = TimeAt.Zero
         var col = 0
         var continueLoop = true
         while (col < W && continueLoop) {
-          val colEnd = duration * (col + 1).toLong / W
+          val colEnd = TimeAt(duration * (col + 1).toLong / W)
           dec.get(t, product)
           product.samples match {
             case None =>
@@ -241,11 +242,11 @@ class AudRes(path: String) extends MedRes(path) with Previewable with Showable {
             running = false
           } else {
             util.Arrays.sort(slots, 0, count)
-            dec.sync(bucketDuration * slots(0).toLong)
+            dec.sync(TimeAt(bucketDuration * slots(0).toLong))
 
             for (i <- 0 until count) {
               try {
-                val t = bucketDuration * slots(i).toLong
+                val t = TimeAt(bucketDuration * slots(i).toLong)
                 dec.get(t, product)
                 product.samples.foreach { samples =>
                   var max = 0f

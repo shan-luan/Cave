@@ -9,7 +9,7 @@ import com.badlogic.gdx.graphics.Texture
 import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph}
 import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.resource.media.ImgRes
-import com.lomekwi.cave.timeline.{Segment, Duration, Track}
+import com.lomekwi.cave.timeline.{Segment, Duration, TimeAt, Track}
 import com.lomekwi.cave.timeline.Duration.*
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlImgSegmentActor, TlSegmentActor}
 
@@ -55,7 +55,7 @@ class ImgSource(val imgRes: ImgRes) extends Source[Img] {
       }
     }
     try {
-      imgRes.get(java.lang.Long.valueOf(segment.id.value), time, product)
+      imgRes.get(java.lang.Long.valueOf(segment.id.value), TimeAt(time), product)
     } catch {
       case e: Exception =>
         throw new RuntimeException(e)

@@ -4,6 +4,7 @@ import com.lomekwi.cave.pipeline.audio.Aud
 import com.lomekwi.cave.resource.decoder.DecRes
 import com.lomekwi.cave.timeline.Duration
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.TimeAt
 
 class DecoderPoolTest extends munit.FunSuite {
 
@@ -14,14 +15,13 @@ class DecoderPoolTest extends munit.FunSuite {
 
   private class FakeDecRes(segment: MedRes) extends DecRes[Aud](segment) {
     var closed = false
-    var position: Duration = 0.micros
     override def start(): Unit = initialized = true
     override def close(): Unit = closed = true
     override protected def configure(): Unit = {}
     override def grab() = null
-    override def sync(time: Duration): Unit = position = time
-    override def get(time: Duration, frame: Aud): Unit = position = time
-    override def seek(time: Duration): Unit = position = time
+    override def sync(time: TimeAt): Unit = {}
+    override def get(time: TimeAt, frame: Aud): Unit = {}
+    override def seek(time: TimeAt): Unit = {}
     override def codecName: String = "fake"
     override def codec: Int = 0
     override def lengthPerFrame: Duration = 1.micros

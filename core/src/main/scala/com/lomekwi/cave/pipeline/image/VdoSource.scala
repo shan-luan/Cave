@@ -6,7 +6,7 @@ import com.badlogic.gdx.graphics.Texture
 import com.lomekwi.cave.pipeline.{Source, Node, TransitionSource, FilterChain, NodeGraph, Time}
 import com.lomekwi.cave.pipeline.num.Num
 import com.lomekwi.cave.resource.media.VdoRes
-import com.lomekwi.cave.timeline.{Segment, Duration, Track}
+import com.lomekwi.cave.timeline.{Segment, Duration, TimeAt, Track}
 import com.lomekwi.cave.ui.editpanel.tlarea.{TlSegmentActor, TlVdoSegmentActor}
 
 import com.lomekwi.cave.util.i18n.*
@@ -60,7 +60,7 @@ class VdoSource(val vdoRes: VdoRes) extends Source[Img] {
     }
 
     try {
-      vdoRes.get(java.lang.Long.valueOf(segment.id.value), time, product)
+      vdoRes.get(java.lang.Long.valueOf(segment.id.value), TimeAt(time), product)
     } catch {
       case e: Exception =>
         throw new RuntimeException(e)

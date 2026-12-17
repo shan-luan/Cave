@@ -4,6 +4,7 @@ import com.lomekwi.cave.pipeline.image.Img
 import com.lomekwi.cave.resource.media.ImgRes
 import com.lomekwi.cave.timeline.Duration
 import com.lomekwi.cave.timeline.Duration.*
+import com.lomekwi.cave.timeline.TimeAt
 import org.bytedeco.javacv.Frame
 
 import java.nio.ByteBuffer
@@ -44,13 +45,13 @@ class ImgDecRes(segment: ImgRes) extends DecRes[Img](segment) {
     0.micros
   }
 
-  override def sync(time: Duration): Unit = {
+  override def sync(time: TimeAt): Unit = {
     if (!initialized) {
       start()
     }
   }
 
-  override def get(time: Duration, product: Img): Unit = {
+  override def get(time: TimeAt, product: Img): Unit = {
     if (!initialized) {
       start()
     }
@@ -73,7 +74,7 @@ class ImgDecRes(segment: ImgRes) extends DecRes[Img](segment) {
     }
   }
 
-  override def seek(time: Duration): Unit = {
+  override def seek(time: TimeAt): Unit = {
   }
 
   override def codecName: String = {
