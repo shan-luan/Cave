@@ -21,12 +21,15 @@ import com.lomekwi.cave.util.niceInterval
 
 import scala.collection.mutable
 import scala.jdk.CollectionConverters.*
+import java.util.concurrent.{ForkJoinPool, RecursiveAction}
+import java.util.concurrent.atomic.AtomicReferenceArray
 
 class PreviewArea(private final val session: ProjectSession) extends Group with Focusable {
 
   private final val panZoom: PanZoomCanvas = new PanZoomCanvas(0.07f, 30f, 1000f)
   private final val canvas: Group = panZoom.canvas
   private final val products: mutable.ArrayBuffer[Renderable] = mutable.ArrayBuffer.empty[Renderable]
+  private final val pool: ForkJoinPool = new ForkJoinPool()
   @volatile private var pulling: Boolean = false
   @volatile private var refreshRequested: Boolean = true
   @volatile private var disposed: Boolean = false
@@ -81,11 +84,35 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
     if (!playing && !refreshRequested) return
     refreshRequested = false
     pulling = true
-    App.workerExecutor.execute(() => {
+    val time = playhead.getTime
+    val tracks = session.timeline.getTracks.toVector
+    if (tracks.isEmpty) {
+      pulling = false
+      return
+    }
+    val frame = new AtomicReferenceArray[(Track, Product, Option[Id])](tracks.size)
+    pool.execute(() => {
       try {
-        val frame = frameAt(playhead.getTime)
+        val tasks = tracks.indices.map { index =>
+          val task = new RecursiveAction {
+            override def compute(): Unit = {
+              val track = tracks(index)
+              try {
+                frame.set(index, frameAt(track, time))
+              } catch {
+                case e: Exception =>
+                  Gdx.app.error("PreviewArea", "Failed to pull the preview frame", e)
+                  frame.set(index, (track, null, Option.empty[Id]))
+              }
+            }
+          }
+          task.fork()
+          task
+        }
+        tasks.foreach(_.join())
+        val result = (0 until frame.length()).map(frame.get).toVector
         if (!disposed) {
-          Gdx.app.postRunnable(() => if (!disposed) applyFrame(frame))
+          Gdx.app.postRunnable(() => if (!disposed) applyFrame(result))
         }
       } catch {
         case e: Exception =>
@@ -96,16 +123,14 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
     })
   }
 
-  private def frameAt(time: TimeAt): Vector[(Track, Product, Option[Id])] = {
-    session.timeline.getTracks.iterator.map { track =>
-      track.get(time) match {
-        case s: Segment if classOf[Renderable].isAssignableFrom(s.getType) =>
-          val current = track.segment(s.id)
-          (track, track.frameAt(current, time), Option(s.id))
-        case _ =>
-          (track, null, Option.empty[Id])
-      }
-    }.toVector
+  private def frameAt(track: Track, time: TimeAt): (Track, Product, Option[Id]) = {
+    track.get(time) match {
+      case s: Segment if classOf[Renderable].isAssignableFrom(s.getType) =>
+        val current = track.segment(s.id)
+        (track, track.frameAt(current, time), Option(s.id))
+      case _ =>
+        (track, null, Option.empty[Id])
+    }
   }
 
   private def applyFrame(frame: Vector[(Track, Product, Option[Id])]): Unit = {
@@ -285,6 +310,7 @@ class PreviewArea(private final val session: ProjectSession) extends Group with 
 
   def dispose(): Unit = {
     disposed = true
+    pool.shutdownNow()
     session.bus.unregister(this)
     App.appEventBus.unregister(this)
   }
